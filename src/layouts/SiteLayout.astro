@@ -1,0 +1,24 @@
+---
+import Navigation from '../components/Navigation.astro';
+import { currentSection } from '../config/navigation';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  category?: 'dev' | 'life';
+}
+const { title, category } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · 回声档案局</title>
+  </head>
+  <body>
+    <Navigation current={currentSection(Astro.url.pathname, category)} />
+    <slot />
+  </body>
+</html>

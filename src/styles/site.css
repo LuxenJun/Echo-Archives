@@ -1,0 +1,27 @@
+:root {
+  color-scheme: dark;
+  --ink: #0b1116;
+  --white: #edf3f5;
+  --steel: #131d24;
+  --mist: #a3b5bf;
+  --line: #304049;
+  --gold: #ffcb59;
+  --rail: #0e161c;
+  --selected: #1e2c34;
+  --rail-width: 96px;
+  --menu-height: 0px;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: var(--ink);
+  color: var(--white);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; padding-inline-start: var(--rail-width); }
+
+@media (width < 1024px) {
+  :root { --rail-width: 80px; }
+}
+
+@media (width < 768px) {
+  :root { --rail-width: 0px; --menu-height: 56px; }
+}

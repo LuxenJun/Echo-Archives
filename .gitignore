@@ -1,0 +1,10 @@
+node_modules/
+.astro/
+dist/
+.venv/
+__pycache__/
+.cache/
+.pnpm-store/
+node-compile-cache/
+*.tmp
+*.tmp.*

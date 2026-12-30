@@ -1,0 +1,37 @@
+---
+import { navigation } from '../config/navigation';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Seal from '../assets/navigation/B.svg';
+
+// 仅生成导航配置中的五个地址，后续实页逐项替换。
+export function getStaticPaths() {
+  return navigation.map(({ label, href }) => ({
+    params: { section: href.slice(1) || undefined },
+    props: { label },
+  }));
+}
+
+interface Props { label: string }
+const { label } = Astro.props;
+---
+
+<SiteLayout title={label}>
+  <main>
+    <Seal width="112" height="112" aria-hidden="true" />
+    <h1>{label}</h1>
+    <p>回声档案局 · 导航预览</p>
+  </main>
+</SiteLayout>
+
+<style>
+  main {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-height: calc(100svh - var(--menu-height));
+    padding: 32px 16px;
+  }
+  svg { color: var(--mist); }
+  h1 { margin: 24px 0 8px; font-size: clamp(2rem, 4vw, 3rem); }
+  p { margin: 0; color: var(--mist); font-size: 15px; }
+</style>
