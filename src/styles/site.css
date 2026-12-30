@@ -10,18 +10,23 @@
   --selected: #1e2c34;
   --rail-width: 96px;
   --menu-height: 0px;
+  --topbar-height: 64px;
   font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
   background: var(--ink);
   color: var(--white);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; padding-inline-start: var(--rail-width); }
+body {
+  margin: 0;
+  padding-top: var(--topbar-height);
+  padding-inline-start: var(--rail-width);
+}
 
 @media (width < 1024px) {
   :root { --rail-width: 80px; }
 }
 
 @media (width < 768px) {
-  :root { --rail-width: 0px; --menu-height: 56px; }
+  :root { --rail-width: 0px; --menu-height: 56px; --topbar-height: 0px; }
 }

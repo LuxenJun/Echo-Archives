@@ -1,5 +1,6 @@
 ---
 import Navigation from '../components/Navigation.astro';
+import TopBar from '../components/TopBar.astro';
 import { currentSection } from '../config/navigation';
 import '../styles/site.css';
 
@@ -19,6 +20,7 @@ const { title, category } = Astro.props;
   </head>
   <body>
     <Navigation current={currentSection(Astro.url.pathname, category)} />
+    <TopBar />
     <slot />
   </body>
 </html>

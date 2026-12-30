@@ -17,20 +17,36 @@ const { label } = Astro.props;
 
 <SiteLayout title={label}>
   <main>
-    <Seal width="112" height="112" aria-hidden="true" />
-    <h1>{label}</h1>
-    <p>回声档案局 · 导航预览</p>
+    <div class="preview">
+      <Seal width="112" height="112" aria-hidden="true" />
+      <h1>{label}</h1>
+      <p>回声档案局 · 导航预览</p>
+    </div>
+    {Astro.url.pathname === '/' && (
+      <section aria-labelledby="archive">
+        <h2 id="archive" tabindex="-1">内容档案</h2>
+        <p>暂无公开文章</p>
+      </section>
+    )}
   </main>
 </SiteLayout>
 
 <style>
-  main {
+  .preview {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: center;
-    min-height: calc(100svh - var(--menu-height));
+    min-height: calc(100svh - var(--menu-height) - var(--topbar-height));
     padding: 32px 16px;
   }
+  h1 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  section {
+    border-top: 1px solid var(--line);
+    padding: 32px clamp(16px, 5vw, 56px) 64px;
+  }
+  h2 { margin: 0 0 16px; scroll-margin-top: calc(var(--topbar-height) + 20px); }
+  h2:target { color: var(--gold); }
   svg { color: var(--mist); }
   h1 { margin: 24px 0 8px; font-size: clamp(2rem, 4vw, 3rem); }
   p { margin: 0; color: var(--mist); font-size: 15px; }

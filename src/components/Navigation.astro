@@ -15,7 +15,7 @@ const icons = { home, dev, life, works, about };
 <nav id="site-nav" aria-label="主导航">
   <div class="brand">
     <Seal class="seal" width="36" height="36" aria-hidden="true" />
-    <span>回声档案局</span>
+    <a class="mobile-brand" href="/" aria-label="回声档案局，返回首页">回声档案局</a>
     <button type="button" aria-label="栏目菜单" aria-controls="sections" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path class="open" d="M1 5h22M1 11h22M1 17h22" />
@@ -103,7 +103,7 @@ const icons = { home, dev, life, works, about };
     border-bottom: 1px solid var(--line);
   }
   .seal { color: var(--gold); }
-  span, button, .close, [aria-expanded="true"] .open { display: none; }
+  .mobile-brand, button, .close, [aria-expanded="true"] .open { display: none; }
   [aria-expanded="true"] .close { display: initial; }
   ul {
     display: grid;
@@ -112,7 +112,7 @@ const icons = { home, dev, life, works, about };
     margin: 0;
     padding: 33px 8px 16px 0;
   }
-  a {
+  li a {
     position: relative;
     isolation: isolate;
     display: flex;
@@ -127,22 +127,22 @@ const icons = { home, dev, life, works, about };
     line-height: 1.35;
     text-decoration: none;
   }
-  a::before {
+  li a::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
   }
   @media (hover: hover) {
-    a:hover { color: var(--white); }
-    a:hover::before { background: var(--steel); }
+    li a:hover { color: var(--white); }
+    li a:hover::before { background: var(--steel); }
   }
-  a:active::before { background: var(--line); }
-  a[aria-current] {
+  li a:active::before { background: var(--line); }
+  li a[aria-current] {
     font-weight: 700;
     color: var(--gold);
   }
-  a[aria-current]::before {
+  li a[aria-current]::before {
     background: var(--selected);
     border-left: 4px solid;
     clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
@@ -154,11 +154,11 @@ const icons = { home, dev, life, works, about };
   [data-compact] button { display: grid; }
   [data-compact]:has([aria-expanded="false"]) ul { display: none; }
   @media (768px <= width < 1024px) {
-    a { font-size: 14px; }
+    li a { font-size: 14px; }
   }
   @media (width >= 768px) and (height < 600px) {
     ul { gap: 4px; padding-top: 8px; }
-    a { min-height: 68px; gap: 4px; }
+    li a { min-height: 68px; gap: 4px; }
   }
   @media (width < 768px) {
     nav {
@@ -174,8 +174,22 @@ const icons = { home, dev, life, works, about };
       background: var(--ink);
     }
     .seal { width: 32px; height: 32px; }
-    span { display: block; margin-right: auto; font-size: 17px; font-weight: 700; }
+    .mobile-brand {
+      display: block;
+      min-width: 44px;
+      min-height: 44px;
+      margin-right: auto;
+      padding: 11px 0;
+      color: var(--white);
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 22px;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .mobile-brand:hover { color: var(--gold); }
     button {
+      flex: none;
       place-items: center;
       width: 44px;
       height: 44px;
@@ -198,7 +212,7 @@ const icons = { home, dev, life, works, about };
       gap: 4px;
       border-bottom: 1px solid var(--line);
     }
-    a {
+    li a {
       flex-direction: row;
       justify-content: flex-start;
       min-height: 56px;
