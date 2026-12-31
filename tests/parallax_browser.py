@@ -72,6 +72,8 @@ def run(browser, url, out):
         requests = []
         page.on('request', lambda r: requests.append(r.url) if '/parallax-' in r.url else None)
         page.goto(address, wait_until='networkidle')
+        # 4.3 单独验证设施坐标，随车位移由 4.4 逐帧检查。
+        page.add_style_tag(content='.marker[data-id=train] { transform: none !important }')
         scene_image(page)
         assert not requests
         return page, page.locator('.photo-bounds canvas'), requests

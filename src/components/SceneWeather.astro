@@ -1,0 +1,140 @@
+---
+import car from '../assets/rail-car.webp';
+import bed from '../assets/rail-bed.webp';
+
+const lamps = [[1320,519], [1255,563], [1128,416], [1093,653]];
+---
+
+<div class="weather" hidden data-car={car.src} data-bed={bed.src}>
+  <div class="mist"></div>
+  <div class="equipment">
+    <img class="bed" alt="" />
+    <img class="car" alt="" />
+    {lamps.map(([x,y],i) => (
+      <i class="lamp" style={{ left: x/1536*100+'%', top: y/1024*100+'%', animationDelay: -i+'s' }}></i>
+    ))}
+  </div>
+  {Array.from({length: 24}, (_,i) => (
+    <i class="dust" style={{ left: 32+(i*37)%65+'%', top: 32+(i*19)%42+'%', animationDelay: -i*.5+'s' }}></i>
+  ))}
+</div>
+
+<script>
+  for (const weather of document.querySelectorAll<HTMLElement>('.weather')) {
+    const scene = weather.closest<HTMLElement>('.scene')!;
+    const equipment = weather.querySelector<HTMLElement>('.equipment')!;
+    const car = weather.querySelector<HTMLImageElement>('.car')!;
+    const bed = weather.querySelector<HTMLImageElement>('.bed')!;
+    const marker = scene.querySelector<HTMLElement>('[data-id="train"]')!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    let loaded = false;
+    let pending = false;
+    let frame = 0;
+    let elapsed = 0;
+    let previous = 0;
+    let scale = 0;
+
+    // 沿 2.2 双轨共同消失点 (2240, 494.5) 移动，标注与车体共用中心 (690, 709)。
+    function tick(now: number) {
+      if (previous) elapsed = (elapsed + now - previous) % 12000;
+      previous = now;
+      const distance = 64 * (1 - Math.cos(elapsed * Math.PI / 6000));
+      const ratio = distance / (2240 - 690);
+      const shift = `translate(${distance * scale}px, ${(494.5 - 709) * ratio * scale}px)`;
+      car.style.transform = shift + ' scale(' + (1 - ratio) + ')';
+      marker.style.transform = shift;
+      frame = requestAnimationFrame(tick);
+    }
+
+    async function update() {
+      if (!visible || document.hidden || reduced.matches || scene.dataset.view === 'scan') {
+        cancelAnimationFrame(frame);
+        frame = previous = elapsed = 0;
+        weather.hidden = true;
+        marker.style.removeProperty('transform');
+        return;
+      }
+      if (frame || pending) return;
+      if (!loaded) {
+        pending = true;
+        bed.src = weather.dataset.bed!;
+        car.src = weather.dataset.car!;
+        const base = new Image();
+        base.src = scene.querySelector<HTMLElement>('.facilities')!.dataset.src!;
+        try {
+          await Promise.all([base.decode(), bed.decode(), car.decode()]);
+          loaded = true;
+        } catch {
+          return;
+        } finally {
+          pending = false;
+        }
+        return void update();
+      }
+      scale = weather.parentElement!.getBoundingClientRect().width / 1536;
+      weather.hidden = false;
+      frame = requestAnimationFrame(tick);
+    }
+
+    scene.addEventListener('facilityshift', event => {
+      const [x,y] = (event as CustomEvent<[number, number]>).detail;
+      equipment.style.transform = `translate(${100*x/1536}%, ${100*y/1024}%)`;
+    });
+    new ResizeObserver(([entry]) => { scale = entry.contentRect.width / 1536; }).observe(weather.parentElement!);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(scene);
+    new MutationObserver(update).observe(scene, { attributes: true, attributeFilter: ['data-view'] });
+    reduced.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+  }
+</script>
+
+<style>
+  .weather, .equipment { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  img {
+    position: absolute;
+    left: 41.27604167%;
+    top: 66.40625%;
+    width: 7.29166667%;
+    height: 6.640625%;
+    transform-origin: 50% 42.647059%;
+  }
+  .mist {
+    position: absolute;
+    left: 22%;
+    top: 40%;
+    width: 34%;
+    height: 28%;
+    background: radial-gradient(ellipse at 65% 60%, #c4dfed38, transparent 54%),
+                radial-gradient(ellipse at 38% 50%, #a4c8dc36, transparent 48%);
+    animation: drift 6s ease-in-out infinite alternate;
+  }
+  .lamp {
+    position: absolute;
+    width: 2.6%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(#fff3bf, #ffb84970 14%, transparent 68%);
+    animation: glow 3s ease-in-out infinite alternate;
+  }
+  .dust {
+    position: absolute;
+    width: 1.5px;
+    height: 1.5px;
+    background: #e2edf6;
+    animation: settle 12s linear infinite;
+  }
+  @keyframes drift {
+    from { transform: translate(-8%, 4%); opacity: .35; }
+    to { transform: translate(10%, -5%); opacity: .9; }
+  }
+  @keyframes glow { from { opacity: .18; } to { opacity: .85; } }
+  @keyframes settle {
+    from { transform: translate(0, 0); opacity: 0; }
+    45% { opacity: .52; }
+    to { transform: translate(-52px, 31px); opacity: 0; }
+  }
+</style>

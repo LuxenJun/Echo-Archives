@@ -5,6 +5,7 @@ import facilities from '../assets/parallax-station.webp';
 import ledge from '../assets/parallax-ledge.webp';
 import FacilityLabels from './FacilityLabels.astro';
 import SceneSwitch from './SceneSwitch.astro';
+import SceneWeather from './SceneWeather.astro';
 
 interface Props { action: { href: string; label: string } }
 const { action } = Astro.props;
@@ -15,6 +16,7 @@ const { action } = Astro.props;
     <div class="frame">
       <div class="photo-bounds">
         <canvas hidden width="1536" height="1024" data-layers={JSON.stringify([valley.src, facilities.src, ledge.src])}></canvas>
+        <SceneWeather />
       </div>
     </div>
     <FacilityLabels src={station.src} />
