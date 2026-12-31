@@ -2,6 +2,7 @@
 import { navigation } from '../config/navigation';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import HomeHero from '../components/HomeHero.astro';
+import UpdateIndex from '../components/UpdateIndex.astro';
 import Seal from '../assets/navigation/B.svg';
 
 // 仅生成导航配置中的五个地址，后续实页逐项替换。
@@ -27,8 +28,7 @@ const { label } = Astro.props;
     )}
     {Astro.url.pathname === '/' && (
       <section aria-labelledby="archive">
-        <h2 id="archive" tabindex="-1">内容档案</h2>
-        <p>暂无公开文章</p>
+        <UpdateIndex />
       </section>
     )}
   </main>
@@ -44,13 +44,7 @@ const { label } = Astro.props;
     padding: 32px 16px;
   }
   h1 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-  section {
-    min-height: calc(100svh - var(--topbar-height) - 20px);
-    border-top: 1px solid var(--line);
-    padding: 32px clamp(16px, 5vw, 56px) 64px;
-  }
-  h2 { margin: 0 0 16px; scroll-margin-top: calc(var(--topbar-height) + 20px); }
-  h2:target { color: var(--gold); }
+  section { min-height: calc(100svh - var(--topbar-height) - 20px); }
   svg { color: var(--mist); }
   h1 { margin: 24px 0 8px; font-size: clamp(2rem, 4vw, 3rem); }
   p { margin: 0; color: var(--mist); font-size: 15px; }
