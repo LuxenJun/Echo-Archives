@@ -6,6 +6,7 @@ import ledge from '../assets/parallax-ledge.webp';
 import FacilityLabels from './FacilityLabels.astro';
 import SceneSwitch from './SceneSwitch.astro';
 import SceneWeather from './SceneWeather.astro';
+import StationObserver from './StationObserver.astro';
 
 interface Props { action: { href: string; label: string } }
 const { action } = Astro.props;
@@ -26,7 +27,10 @@ const { action } = Astro.props;
     <h1>回声档案局</h1>
     <p class="full">记录软件从想法到实现的过程，<br />也写工作之外的生活。</p>
     <p class="short">写开发记录，也写生活。</p>
-    <a href={action.href}>{action.label}<span aria-hidden="true">→</span></a>
+    <div class="actions">
+      <a href={action.href}>{action.label}<span aria-hidden="true">→</span></a>
+      <StationObserver />
+    </div>
   </div>
   <SceneSwitch />
 </div>
@@ -190,6 +194,7 @@ const { action } = Astro.props;
   h1 { margin: 24px 0 32px; font-size: 84px; line-height: 1.1; }
   p { margin: 0; font-size: 20px; line-height: 36px; }
   .short { display: none; }
+  .actions { display: flex; position: relative; align-items: flex-end; gap: 12px; }
   a {
     position: relative;
     display: inline-flex;
@@ -300,5 +305,8 @@ const { action } = Astro.props;
   }
   @media (width < 500px) and (height < 500px) {
     .frame { --photo-top: 0px; mask-image: linear-gradient(black 36%, transparent 75%); }
+  }
+  @media (width < 500px) and (height < 390px) {
+    .actions { width: 100%; }
   }
 </style>

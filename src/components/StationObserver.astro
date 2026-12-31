@@ -1,0 +1,184 @@
+---
+import { Box, X, RotateCcw } from 'lucide';
+---
+<button hidden class="observe" type="button" aria-haspopup="dialog" title="三维观察" aria-label="三维观察">
+  <svg viewBox="0 0 24 24" aria-hidden="true">{Box.map(([, attrs]) => <path {...attrs} />)}</svg>
+  <span>三维观察</span>
+</button>
+<span class="failure" role="status"></span>
+<dialog aria-labelledby="station-title">
+  <header>
+    <strong id="station-title">接收站 · 三维观察</strong>
+    <button class="exit" type="button" aria-label="退出观察" title="退出观察" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{X.map(([, attrs]) => <path {...attrs} />)}</svg>
+    </button>
+  </header>
+  <div class="stage">
+    <canvas aria-label="接收天线与跨谷桥段"></canvas>
+    <span class="pin" hidden>接收阵列</span>
+    <span class="pin" hidden>跨谷运输线</span>
+    <span class="state" role="status"></span>
+  </div>
+  <footer>
+    <div class="angle">
+      <output for="yaw">0°</output>
+      <input id="yaw" aria-label="旋转角度" type="range" min="-180" max="180" value="0" />
+      <button type="button" class="reset" title="回正">
+        <svg viewBox="0 0 24 24" aria-hidden="true">{RotateCcw.map(([, attrs]) => <path {...attrs} />)}</svg>
+        回正
+      </button>
+    </div>
+    <div class="options">
+      <label><input type="checkbox" class="solo" />只看模型</label>
+      <label><input type="checkbox" class="anchors" checked />锚点</label>
+    </div>
+  </footer>
+</dialog>
+
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('.observe')!;
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="station-title"]')!;
+  const slider = dialog.querySelector('input')!;
+  const solo = dialog.querySelector<HTMLInputElement>('.solo')!;
+  const anchors = dialog.querySelector<HTMLInputElement>('.anchors')!;
+  const pins = Array.from(dialog.querySelectorAll<HTMLElement>('.pin'));
+  const state = dialog.querySelector<HTMLElement>('.state')!;
+  const failure = document.querySelector<HTMLElement>('.failure')!;
+  const canvas = dialog.querySelector('canvas')!;
+  let session: AbortController | undefined;
+  let paint: Awaited<ReturnType<typeof import('../lib/observation/viewer').openViewer>> | undefined;
+  let scroll = 0;
+  let frame = 0;
+  let drag: { id: number; x: number; angle: number } | undefined;
+
+  function leave(message = '') {
+    if (!session) return;
+    session.abort();
+    session = paint = drag = undefined;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    dialog.close();
+    trigger.focus({ preventScroll: true });
+    window.scrollTo({ top: scroll, behavior: 'instant' });
+    failure.textContent = message;
+  }
+
+  function render() {
+    frame = 0;
+    if (!paint) return;
+    const angle = slider.valueAsNumber;
+    const isolated = solo.checked || Math.abs(angle) > 25;
+    state.textContent = solo.checked ? '仅模型' : isolated ? '自动隔离' : '全景';
+    dialog.querySelector('output')!.value = angle + '°';
+    anchors.disabled = isolated;
+    for (const pin of pins) pin.hidden = isolated || !anchors.checked;
+    paint(angle, isolated, pins);
+  }
+
+  function schedule() {
+    if (paint && !frame) frame = requestAnimationFrame(render);
+  }
+
+  trigger.hidden = false;
+  trigger.addEventListener('click', async () => {
+    if (session) return;
+    const current = session = new AbortController();
+    scroll = window.scrollY;
+    failure.textContent = '';
+    state.textContent = '正在加载…';
+    canvas.style.visibility = 'hidden';
+    for (const pin of pins) pin.hidden = true;
+    slider.value = '0';
+    dialog.querySelector('output')!.value = '0°';
+    solo.checked = false;
+    anchors.checked = true;
+    dialog.showModal();
+    const timeout = setTimeout(() => leave('加载超时，请重试'), 15000);
+    current.signal.addEventListener('abort', () => clearTimeout(timeout));
+    try {
+      const { openViewer } = await import('../lib/observation/viewer');
+      current.signal.throwIfAborted();
+      const draw = await openViewer(canvas, current.signal);
+      if (current !== session) return;
+      clearTimeout(timeout);
+      paint = draw;
+      render();
+      canvas.style.visibility = 'visible';
+    } catch (error) {
+      if (current === session) leave(error instanceof Error && error.message === 'WebGL 2'
+        ? '当前环境不支持 WebGL 2' : '三维场景加载失败，请重试');
+    }
+  });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  dialog.querySelector('.exit')!.addEventListener('click', () => leave());
+  dialog.querySelector('.reset')!.addEventListener('click', () => {
+    slider.value = '0';
+    schedule();
+  });
+  dialog.addEventListener('input', schedule);
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    leave('图形连接中断，请重试');
+  });
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, angle: slider.valueAsNumber };
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    slider.value = String(Math.round(drag.angle + 360*(event.clientX-drag.x)/canvas.clientWidth));
+    schedule();
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = undefined; });
+  new ResizeObserver(schedule).observe(canvas);
+  window.addEventListener('pagehide', () => leave());
+</script>
+
+<style>
+  button, label { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; cursor: pointer; }
+  button { color: var(--white); background: var(--steel); font: inherit; font-weight: 700; border: 1px solid var(--line); padding: 0 14px; }
+  button[hidden] { display: none; }
+  button:hover, button:active { color: var(--gold); border-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .observe { height: 48px; background: #0b1116e6; border-color: var(--mist); }
+  .failure:not(:empty) { position: absolute; left: 0; bottom: 52px; background: var(--ink); color: var(--gold); padding: 5px; font-size: 14px; }
+  dialog { position: fixed; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #091119; color: var(--white); }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(120px,1fr) auto; }
+  :global(html:has(dialog[open])) { overflow: hidden; }
+  header, footer, .angle, .options { display: flex; align-items: center; gap: 18px; }
+  header, footer { padding: 10px 4%; justify-content: space-between; background: var(--ink); }
+  header { border-bottom: 1px solid var(--line); }
+  strong { font-size: 19px; }
+  .exit { padding: 0; width: 44px; }
+  .stage { position: relative; min-height: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .state { position: absolute; left: 4%; top: 16px; color: var(--gold); font-size: 14px; pointer-events: none; }
+  .pin { position: absolute; background: #0b1116e6; font-size: 13px; padding: 3px 7px; border-left: 3px solid var(--gold); transform: translateY(-100%); pointer-events: none; white-space: nowrap; }
+  footer { border-top: 1px solid var(--line); padding-block: 16px; }
+  .angle { flex: 1; min-width: 0; max-width: 840px; }
+  output { font: bold 18px Consolas, monospace; color: var(--gold); width: 54px; text-align: right; }
+  input { accent-color: var(--gold); cursor: pointer; }
+  input[type=range] { flex: 1; min-width: 0; height: 38px; margin: 0; }
+  input[type=checkbox] { width: 18px; height: 18px; }
+  label:has(:disabled) { color: var(--mist); cursor: default; }
+  @media (width < 680px) {
+    footer { flex-direction: column; gap: 4px; padding-block: 8px; }
+    .angle { width: 100%; gap: 8px; }
+    .pin { font-size: 12px; }
+    .pin:first-of-type { transform: translate(-100%, -100%); border-left: 0; border-right: 3px solid var(--gold); }
+  }
+  @media (width < 375px), (height < 390px) {
+    .observe { padding: 0; width: 46px; }
+    .observe span { display: none; }
+  }
+  @media (height < 390px) and (width < 500px) {
+    .observe { position: absolute; bottom: 100%; right: 0; }
+  }
+  @media (height < 460px) {
+    header, footer { padding-block: 2px; }
+    .state { top: 6px; }
+  }
+</style>
