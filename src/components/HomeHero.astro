@@ -1,6 +1,7 @@
 ---
 import station from '../assets/station-b.webp';
 import FacilityLabels from './FacilityLabels.astro';
+import SceneSwitch from './SceneSwitch.astro';
 ---
 
 <div class="hero" style={{ '--station': 'url(' + station.src + ')' }}>
@@ -15,11 +16,13 @@ import FacilityLabels from './FacilityLabels.astro';
     <p class="short">写开发记录，也写生活。</p>
     <a href="#archive">查看最新记录<span aria-hidden="true">→</span></a>
   </div>
+  <SceneSwitch />
 </div>
 
 <style>
   .hero { position: relative; isolation: isolate; container-type: inline-size; background: var(--ink); }
   .scene { position: absolute; inset: 0; z-index: -1; container-type: size; overflow: hidden; }
+  .scene[data-view="scan"] { --station: var(--scan); }
   /* 2.4 桌面窗口 1344 × 661，原画顶部裁去 30。宽短屏让场景靠右。 */
   .frame {
     position: absolute;
@@ -93,6 +96,13 @@ import FacilityLabels from './FacilityLabels.astro';
     p { font-size: 16px; line-height: 26px; }
   }
   @media (width < 768px) {
+    .scene[data-view="scan"]::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: radial-gradient(ellipse 300px 115px at 55px calc(100% - 135px), #0b1116a6 40%, transparent);
+    }
     .copy {
       min-height: min(448px, 100svh - 136px);
       display: flex;

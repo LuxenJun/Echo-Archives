@@ -1,0 +1,145 @@
+---
+import scan from '../assets/station-scan.webp';
+---
+
+<div class="view-tools" data-scan={scan.src} hidden>
+  <div class="switch" role="group" aria-label="场景视图">
+    <button type="button" data-mode="photo" aria-pressed="true">
+      <svg aria-hidden="true" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" />
+        <circle cx="8" cy="8" r="3" />
+      </svg>
+      实景
+    </button>
+    <button type="button" data-mode="scan" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 16 16">
+        {[3, 8, 13].map(y => [3, 8, 13].map(x => <circle cx={x} cy={y} r="1.25" />))}
+      </svg>
+      点云
+    </button>
+    <span role="status"></span>
+  </div>
+</div>
+
+<script>
+  for (const tools of document.querySelectorAll<HTMLElement>('.view-tools')) {
+    const scene = tools.parentElement!.querySelector<HTMLElement>('.scene')!;
+    const buttons = tools.querySelectorAll('button');
+    const status = tools.querySelector<HTMLElement>('[role="status"]')!;
+    let pending: HTMLImageElement | undefined;
+    let ready = false;
+
+    function select(mode: string) {
+      scene.dataset.view = mode;
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+      }
+      status.textContent = '';
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', async () => {
+        if (button.dataset.mode === 'photo') {
+          pending = undefined;
+          select('photo');
+          return;
+        }
+        if (pending) return;
+        if (!ready) {
+          const image = new Image();
+          pending = image;
+          status.textContent = '加载中…';
+          image.src = tools.dataset.scan!;
+          try {
+            await image.decode();
+          } catch {
+            if (pending !== image) return;
+            pending = undefined;
+            status.textContent = '失败，请重试';
+            return;
+          }
+          // 请求期间可能已经返回实景，或重新发起了加载。
+          if (pending !== image) return;
+          pending = undefined;
+          scene.style.setProperty('--scan', 'url("' + image.src + '")');
+          ready = true;
+        }
+        select('scan');
+      });
+    }
+    tools.hidden = false;
+  }
+</script>
+
+<style>
+  .view-tools {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    container-type: size;
+  }
+  .switch {
+    position: absolute;
+    display: flex;
+    pointer-events: auto;
+    background: var(--ink);
+    padding: 2px;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 80px;
+    min-height: 44px;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    color: var(--white);
+    background: var(--ink);
+    font-weight: 500;
+    font-family: inherit;
+    font-size: 15px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  svg { width: 16px; height: 16px; fill: currentColor; }
+  button:hover { background: var(--selected); }
+  button[aria-pressed="true"] { font-weight: 700; background: var(--gold); color: var(--ink); }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  [role="status"]:not(:empty) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding: 4px 6px;
+    white-space: nowrap;
+    background: var(--ink);
+    text-align: center;
+    font-size: 13px;
+  }
+  /* 右侧碟缘外空间不足时，控件放到画面上方的天空里。 */
+  @container (width >= 1180px) and (height >= 580px) {
+    .switch { left: auto; right: 24px; top: 24px; transform: none; }
+  }
+  @media (width < 768px) {
+    .switch { left: 14px; top: 6px; transform: none; }
+    button { width: 72px; }
+  }
+  @media (width < 390px) {
+    .switch { left: 8px; top: 6px; }
+    button { width: 62px; gap: 4px; font-size: 14px; }
+  }
+  @media (width < 370px) and (height < 560px) {
+    .switch { left: 4px; top: 2px; }
+    button { width: 48px; }
+    svg { display: none; }
+    [role="status"]:not(:empty) { padding-inline: 2px; font-size: 12px; }
+  }
+  @media (width < 768px) and (height < 390px) {
+    .switch { left: auto; right: 8px; top: auto; bottom: 16px; }
+    [role="status"]:not(:empty) { top: auto; bottom: 100%; left: auto; right: 0; }
+    button { width: clamp(48px, 14vw, 64px); }
+  }
+</style>
