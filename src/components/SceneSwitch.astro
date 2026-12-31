@@ -106,9 +106,16 @@ import scan from '../assets/station-scan.webp';
     -webkit-tap-highlight-color: transparent;
   }
   svg { width: 16px; height: 16px; fill: currentColor; }
-  button:hover { background: var(--selected); }
+  @media (hover: hover) {
+    button:hover { background: var(--selected); text-decoration: underline; text-underline-offset: 4px; }
+  }
   button[aria-pressed="true"] { font-weight: 700; background: var(--gold); color: var(--ink); }
+  button:active { background: var(--line); }
+  button[aria-pressed="true"]:active { background: var(--mist); }
   button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    button[aria-pressed="false"]:hover:not(:active) { transition: background-color 150ms ease; }
+  }
   [role="status"]:not(:empty) {
     position: absolute;
     top: 100%;

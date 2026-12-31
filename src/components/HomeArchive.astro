@@ -101,7 +101,6 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
     font-size: 15px;
   }
   input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  label:hover { background: var(--steel); color: var(--white); }
   label:has(:checked) {
     background: var(--selected);
     box-shadow: inset 0 -3px var(--gold);
@@ -127,10 +126,12 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
   time { font: 16px/1.4 Consolas, monospace; }
   strong { color: var(--white); font-size: 19px; line-height: 1.55; overflow-wrap: anywhere; }
   .arrow { font: bold 22px/1 Arial, sans-serif; }
-  a:is(:hover, :focus-visible), li.mixed:first-child a { background: var(--steel); }
-  a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: 4px; }
-  a:is(:hover, :focus-visible) .category, li.mixed:first-child .category { color: var(--gold); }
+  a:focus-visible { background: var(--steel); }
+  a:focus-visible strong { text-decoration: underline; text-underline-offset: 4px; }
+  a:focus-visible .category { color: var(--gold); }
   @media (width >= 768px) {
+    :where(li.mixed:first-child) a { background: var(--steel); }
+    :where(li.mixed:first-child) .category { color: var(--gold); }
     .archive:has([value="dev"]:checked) :is(li.dev, .empty-dev),
     .archive:has([value="life"]:checked) :is(li.life, .empty-life) { display: block; }
     .archive:has([value="dev"]:checked) li.life,
@@ -142,7 +143,15 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
     a { grid-template-columns: auto 1fr; gap: 12px 22px; padding: 18px 0 24px; font-size: 14px; }
     time { font-size: 15px; }
     strong { grid-column: 1 / -1; font-size: 17px; line-height: 1.65; }
-    li.mixed:first-child a:not(:hover, :focus-visible) { background: transparent; }
-    li.mixed:first-child a:not(:hover, :focus-visible) .category { color: var(--mist); }
+  }
+  @media (hover: hover) {
+    label:hover { background: var(--steel); color: var(--white); }
+    a:hover { background: var(--steel); }
+    a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+    a:hover .category { color: var(--gold); }
+  }
+  label:active, a:active { background: var(--line); color: var(--white); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    label:not(:active), a:not(:active) { transition: background-color 150ms ease, color 150ms ease; }
   }
 </style>

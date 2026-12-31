@@ -63,11 +63,17 @@
     white-space: nowrap;
   }
 
-  .brand-link:hover, .archive-link:hover { color: var(--gold); }
+  @media (hover: hover) {
+    .brand-link:hover, .archive-link:hover { color: var(--gold); background: var(--steel); }
+  }
+  .brand-link:active, .archive-link:active { color: var(--gold); background: var(--line); }
 
   :is(.brand-link, .archive-link):focus-visible {
     outline: 2px solid var(--white);
     outline-offset: -2px;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    a:not(:active) { transition: color 150ms ease, background-color 150ms ease; }
   }
 
   @media (width < 1024px) {
