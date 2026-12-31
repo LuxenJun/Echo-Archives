@@ -1,8 +1,7 @@
 ---
 import { navigation } from '../config/navigation';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import HomeHero from '../components/HomeHero.astro';
-import HomeArchive from '../components/HomeArchive.astro';
+import HomeFeatures from '../components/HomeFeatures.astro';
 import Seal from '../assets/navigation/B.svg';
 
 // 仅生成导航配置中的五个地址，后续实页逐项替换。
@@ -19,17 +18,12 @@ const { label } = Astro.props;
 
 <SiteLayout title={label}>
   <main>
-    {Astro.url.pathname === '/' ? <HomeHero /> : (
+    {Astro.url.pathname === '/' ? <HomeFeatures /> : (
       <div class="preview">
         <Seal width="112" height="112" aria-hidden="true" />
         <h1>{label}</h1>
         <p>回声档案局 · 导航预览</p>
       </div>
-    )}
-    {Astro.url.pathname === '/' && (
-      <section aria-labelledby="archive">
-        <HomeArchive />
-      </section>
     )}
   </main>
 </SiteLayout>
@@ -44,7 +38,6 @@ const { label } = Astro.props;
     padding: 32px 16px;
   }
   h1 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-  section { min-height: calc(100svh - var(--topbar-height) - 20px); }
   svg { color: var(--mist); }
   h1 { margin: 24px 0 8px; font-size: clamp(2rem, 4vw, 3rem); }
   p { margin: 0; color: var(--mist); font-size: 15px; }

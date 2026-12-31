@@ -2,6 +2,9 @@
 import station from '../assets/station-b.webp';
 import FacilityLabels from './FacilityLabels.astro';
 import SceneSwitch from './SceneSwitch.astro';
+
+interface Props { action: { href: string; label: string } }
+const { action } = Astro.props;
 ---
 
 <div class="hero" style={{ '--station': 'url(' + station.src + ')' }}>
@@ -14,7 +17,7 @@ import SceneSwitch from './SceneSwitch.astro';
     <h1>回声档案局</h1>
     <p class="full">记录软件从想法到实现的过程，<br />也写工作之外的生活。</p>
     <p class="short">写开发记录，也写生活。</p>
-    <a href="#archive">查看最新记录<span aria-hidden="true">→</span></a>
+    <a href={action.href}>{action.label}<span aria-hidden="true">→</span></a>
   </div>
   <SceneSwitch />
 </div>

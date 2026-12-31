@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import { featuredWork } from '../lib/content/works';
+import { publishedPosts } from '../lib/content/latest';
+import HomeHero from './HomeHero.astro';
+import HomeArchive from './HomeArchive.astro';
+import FeaturedWork from './FeaturedWork.astro';
+
+const now = new Date();
+const posts = publishedPosts(await getCollection('posts'), now.getTime());
+const featured = featuredWork(await getCollection('works'), now.getTime());
+const action = posts.length ? { href: '#archive', label: '查看最新记录' }
+  : featured ? { href: '/works', label: '查看作品' } : { href: '/about', label: '关于我' };
+---
+
+<HomeHero action={action} />
+<HomeArchive posts={posts} year={now.getFullYear()} hasFeatured={!!featured}>
+  {featured && <FeaturedWork work={featured} />}
+</HomeArchive>

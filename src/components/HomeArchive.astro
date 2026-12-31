@@ -1,17 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
 import { navigation } from '../config/navigation';
-import { publishedPosts } from '../lib/content/latest';
 import { archiveRows } from '../lib/content/archive';
 import UpdateIndex from './UpdateIndex.astro';
 
-const now = new Date();
-const posts = publishedPosts(await getCollection('posts'), now.getTime());
-const rows = archiveRows(posts, now.getFullYear());
+interface Props { posts: CollectionEntry<'posts'>[]; year: number; hasFeatured: boolean }
+const { posts, year, hasFeatured } = Astro.props;
+const rows = archiveRows(posts, year);
 const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => item.id === 'dev' || item.id === 'life')];
 ---
 
-<div class="archive">
+<section class:list={['archive', { paired: hasFeatured && rows.length > 0 }]} aria-labelledby="archive">
   <UpdateIndex latest={posts[0]?.data}>
     {rows.length > 0 && (
       <div class="filters" role="group" aria-label="文章分类">
@@ -44,10 +43,11 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
       </>
     )}
   </div>
-</div>
+  <slot />
+</section>
 
 <script>
-  const links = document.querySelectorAll<HTMLAnchorElement>('.archive .results a');
+  const links = document.querySelectorAll<HTMLAnchorElement>('.archive a');
   for (const link of links) {
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
@@ -69,10 +69,28 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
 </script>
 
 <style>
-  .archive { --inset: clamp(16px, 5vw, 56px); padding-bottom: 64px; }
-  .results { margin-inline: var(--inset); border-top: 1px solid var(--line); }
+  .archive {
+    --inset: clamp(16px, 5vw, 56px);
+    min-height: calc(100svh - var(--topbar-height) - 20px);
+    padding: 0 var(--inset) 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .results { border-top: 1px solid var(--line); }
+  @media (width >= 1024px) {
+    .paired {
+      grid-template-columns: minmax(0, 1fr) clamp(268px, 30%, 460px);
+      grid-template-rows: minmax(73px, auto) 76px auto;
+      column-gap: clamp(32px, 4vw, 72px);
+    }
+    .paired .results { grid-area: 3 / 1; }
+    .paired :global(.featured) { grid-area: 2 / 2 / 4 / 3; }
+    .paired .filters { flex-wrap: wrap; justify-content: flex-end; }
+    .paired label { padding-inline: clamp(10px, 1.2vw, 18px); }
+  }
   p { margin: 0; padding: 20px 0; color: var(--mist); font-size: 15px; }
-  .filters { grid-area: 2 / 2; display: flex; gap: 8px; }
+  .filters { margin-left: auto; display: flex; gap: 8px; }
   label {
     position: relative;
     display: grid;
@@ -113,10 +131,10 @@ const filters = [{ id: 'all', label: '全部' }, ...navigation.filter(item => it
   a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: 4px; }
   a:is(:hover, :focus-visible) .category, li.mixed:first-child .category { color: var(--gold); }
   @media (width >= 768px) {
-    .archive:has([value="dev"]:checked) :is(.dev, .empty-dev),
-    .archive:has([value="life"]:checked) :is(.life, .empty-life) { display: block; }
-    .archive:has([value="dev"]:checked) .life,
-    .archive:has([value="life"]:checked) .dev { display: none; }
+    .archive:has([value="dev"]:checked) :is(li.dev, .empty-dev),
+    .archive:has([value="life"]:checked) :is(li.life, .empty-life) { display: block; }
+    .archive:has([value="dev"]:checked) li.life,
+    .archive:has([value="life"]:checked) li.dev { display: none; }
     ul:has(time[data-year]) a { grid-template-columns: 120px 108px minmax(0, 1fr) 36px; }
   }
   @media (width < 768px) {

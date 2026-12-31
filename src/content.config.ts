@@ -2,13 +2,13 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+const source = {
+  base: './content',
+  generateId: ({ entry }: { entry: string }) => entry,
+};
+
 const posts = defineCollection({
-  loader: glob({
-    base: './content',
-    pattern: ['dev/**/*.md', 'life/**/*.md'],
-    // 保留文件身份，让两篇同名文章都能进入短名称检查。
-    generateId: ({ entry }) => entry,
-  }),
+  loader: glob({ ...source, pattern: ['dev/**/*.md', 'life/**/*.md'] }),
   schema: z.object({
     slug: z.string().trim().min(1),
     title: z.string().trim().min(1),
@@ -19,4 +19,19 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts };
+const works = defineCollection({
+  loader: glob({ ...source, pattern: 'works/**/*.md' }),
+  schema: ({ image }) => z.object({
+    slug: z.string().trim().min(1),
+    title: z.string().trim().min(1),
+    purpose: z.string().trim().min(1),
+    summary: z.string().trim().min(1).optional(),
+    updatedAt: z.iso.datetime({ offset: true }).optional(),
+    featured: z.boolean().default(false),
+    draft: z.boolean().default(true),
+    cover: image().optional(),
+    coverAlt: z.string().trim().optional(),
+  }).refine(work => !work.cover || !!work.coverAlt, { message: '封面图片必须填写 coverAlt' }),
+});
+
+export const collections = { posts, works };
