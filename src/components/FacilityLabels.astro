@@ -32,6 +32,22 @@ const facilities = [
     const ruler = layer.querySelector<HTMLElement>('.ruler')!;
     let dx = 0, dy = 0;
     let ready = false;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function reveal(marker: HTMLElement) {
+      const path = marker.querySelector('path')!;
+      const length = String(path.getTotalLength());
+      // 只改变子元素的描边和透明度，外层位移仍由视差和行车控制。
+      marker.querySelector('svg')!.animate({ opacity: [0, 1] }, 100);
+      path.animate([
+        { strokeDasharray: length, strokeDashoffset: length },
+        { strokeDasharray: length, strokeDashoffset: '0' },
+      ], { delay: 100, duration: 280, easing: 'ease-out', fill: 'backwards' });
+      marker.querySelector('span')!.animate({ opacity: [0, 1] },
+        { delay: 380, duration: 140, fill: 'backwards' });
+    }
+    function settle() {
+      for (const animation of layer.getAnimations({ subtree: true })) animation.cancel();
+    }
     layer.parentElement!.addEventListener('facilityshift', event => {
       [dx, dy] = (event as CustomEvent<[number, number]>).detail;
       if (ready) place();
@@ -70,6 +86,17 @@ const facilities = [
     image.src = layer.dataset.src!;
     image.decode().then(() => {
       ready = true;
+      place();
+      if (!reduced.matches && layer.closest('.entry-initial') && getComputedStyle(layer).visibility === 'visible') {
+        for (const marker of markers) {
+          if (!marker.hidden) reveal(marker);
+        }
+        reduced.addEventListener('change', settle);
+        window.addEventListener('pagehide', settle);
+        new MutationObserver(settle).observe(layer.parentElement!, {
+          attributes: true, attributeFilter: ['data-view'],
+        });
+      }
       const observer = new ResizeObserver(place);
       observer.observe(layer);
       observer.observe(bounds);
