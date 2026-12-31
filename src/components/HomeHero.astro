@@ -22,9 +22,43 @@ const { action } = Astro.props;
   <SceneSwitch />
 </div>
 
+<script>
+  const introKey = 'echo-archives:home-intro-seen';
+  const hero = document.querySelector<HTMLElement>('.hero');
+  if (hero) {
+    let firstVisit: boolean;
+    try {
+      firstVisit = !sessionStorage.getItem(introKey);
+      if (firstVisit) sessionStorage.setItem(introKey, '1');
+    } catch {
+      firstVisit = false;
+    }
+    if (firstVisit && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const scene = hero.querySelector<HTMLElement>('.scene')!;
+      const endIntro = () => {
+        hero.classList.remove('entry-initial');
+        scene.removeEventListener('animationend', endIntro);
+        scene.removeEventListener('animationcancel', endIntro);
+        window.removeEventListener('pagehide', endIntro);
+      };
+      scene.addEventListener('animationend', endIntro);
+      scene.addEventListener('animationcancel', endIntro);
+      window.addEventListener('pagehide', endIntro);
+      hero.classList.add('entry-initial');
+    }
+  }
+</script>
+
 <style>
   .hero { position: relative; isolation: isolate; container-type: inline-size; background: var(--ink); }
   .scene { position: absolute; inset: 0; z-index: -1; container-type: size; overflow: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero.entry-initial .scene { animation: hero-scene-in 480ms ease-out both; }
+  }
+  @keyframes hero-scene-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
   .scene[data-view="scan"] { --station: var(--scan); }
   /* 2.4 桌面窗口 1344 × 661，原画顶部裁去 30。宽短屏让场景靠右。 */
   .frame {
