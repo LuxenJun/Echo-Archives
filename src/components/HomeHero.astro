@@ -7,7 +7,7 @@ interface Props { action: { href: string; label: string } }
 const { action } = Astro.props;
 ---
 
-<div class="hero" style={{ '--station': 'url(' + station.src + ')' }}>
+<div class="hero" style={{ '--station': 'url("' + station.src + '")' }}>
   <div class="scene" aria-hidden="true">
     <div class="frame"><div class="photo-bounds"></div></div>
     <FacilityLabels src={station.src} />
