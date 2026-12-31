@@ -1,0 +1,157 @@
+---
+import station from '../assets/station-b.webp';
+import FacilityLabels from './FacilityLabels.astro';
+---
+
+<div class="hero" style={{ '--station': 'url(' + station.src + ')' }}>
+  <div class="scene" aria-hidden="true">
+    <div class="frame"><div class="photo-bounds"></div></div>
+    <FacilityLabels src={station.src} />
+  </div>
+  <div class="copy">
+    <span class="index" aria-hidden="true">ECHO ARCHIVE　 /　 01</span>
+    <h1>回声档案局</h1>
+    <p class="full">记录软件从想法到实现的过程，<br />也写工作之外的生活。</p>
+    <p class="short">写开发记录，也写生活。</p>
+    <a href="#archive">查看最新记录<span aria-hidden="true">→</span></a>
+  </div>
+</div>
+
+<style>
+  .hero { position: relative; isolation: isolate; container-type: inline-size; background: var(--ink); }
+  .scene { position: absolute; inset: 0; z-index: -1; container-type: size; overflow: hidden; }
+  /* 2.4 桌面窗口 1344 × 661，原画顶部裁去 30。宽短屏让场景靠右。 */
+  .frame {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100%, 203.33cqh);
+    --photo-width: 100%;
+    --photo-top: -4.54cqh;
+    --pan: 0px;
+    background: var(--station) right calc(-1 * var(--pan)) top var(--photo-top) / var(--photo-width) auto no-repeat;
+    mask-image: linear-gradient(to right, transparent, black 12%);
+  }
+  /* 与背景共享实际缩放和裁切，标注层只读取原画在页面中的矩形。 */
+  .photo-bounds {
+    position: absolute;
+    width: var(--photo-width);
+    aspect-ratio: 1536 / 1024;
+    right: calc(-1 * var(--pan));
+    top: var(--photo-top);
+  }
+  .scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0b1116cc, #0b111699 36%, transparent 58%),
+                linear-gradient(0deg, #0b11168c, transparent 22%);
+  }
+  .copy {
+    min-height: clamp(360px, 49.18cqw, 70.32svh);
+    padding: min(8.65cqw, 12.35svh) 5cqw 28px;
+    overflow-wrap: anywhere;
+  }
+  .index { display: flex; align-items: center; gap: 12px; color: var(--gold); font: bold 14px/20px Consolas, monospace; }
+  .index::before { content: ''; width: 20px; height: 3px; background: currentColor; }
+  h1 { margin: 24px 0 32px; font-size: 84px; line-height: 1.1; }
+  p { margin: 0; font-size: 20px; line-height: 36px; }
+  .short { display: none; }
+  a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 185px;
+    min-height: 48px;
+    margin-top: min(4cqw, 5.75svh);
+    padding: 8px 20px 8px 17px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+  }
+  a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--gold);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+  a span { font: bold 22px/1 Arial, sans-serif; }
+  a:hover::before { background: var(--white); }
+  a:focus-visible { outline: 2px solid var(--white); outline-offset: 4px; }
+  @container (width < 1170px) {
+    .scene::after {
+      background: linear-gradient(90deg, #0b1116cc, #0b1116b3 40%, transparent 58%),
+                  linear-gradient(0deg, #0b11168c, transparent 22%);
+    }
+    h1 { font-size: 64px; margin-block: 16px; }
+    p { font-size: 18px; line-height: 30px; }
+  }
+  @container (width < 940px) {
+    h1 { font-size: 48px; }
+    p { font-size: 16px; line-height: 26px; }
+  }
+  @media (width < 768px) {
+    .copy {
+      min-height: min(448px, 100svh - 136px);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 16px 20px 23px;
+    }
+    .index, .full { display: none; }
+    .short { display: block; line-height: 24px; }
+    h1 { font-size: 40px; margin: 0 0 29px; }
+    /* 车身下缘约在场景高度的 72%，短屏压缩按钮前的间距。 */
+    a { width: 171px; margin-top: clamp(9px, 28svh - 136px, 27px); }
+    /* 390 × 448 从缩放后的原画左侧裁掉 275 px。 */
+    .frame {
+      width: 100%;
+      --photo-width: max(100%, 150cqh);
+      --photo-top: 0px;
+      --pan: clamp(0px, 150cqh - 100cqw, 1.5625cqh);
+      mask-image: none;
+    }
+    .scene::after {
+      background: linear-gradient(0deg, var(--ink), #0b111666 24%, transparent 56%),
+                  radial-gradient(ellipse 315px 72px at 0 calc(100% - 169px), #0b1116a8 40%, transparent);
+    }
+  }
+  @media (width < 370px) and (height >= 560px) {
+    /* 320 × 446 将原画顶部 20 px 延展至 58 px，保持设施等比。 */
+    .copy { min-height: 446px; }
+    a { margin-top: 25px; }
+    .frame { --photo-width: 612px; --photo-top: calc(100cqh - 408px); --pan: 0px; }
+    .frame::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 58px;
+      background: var(--station) right top / 612px 1183.2px no-repeat;
+    }
+  }
+  @media (width < 768px) and (500px <= height < 560px) {
+    .copy { min-height: calc(100svh - 112px); padding-bottom: 19px; }
+    a { margin-top: calc(28svh - 125px); }
+  }
+  @media (height < 500px), (width >= 768px) and (height < 520px) {
+    .copy { min-height: max(176px, 100svh - 144px); padding-block: 16px; }
+    .index, .full { display: none; }
+    .short { display: block; font-size: 16px; line-height: 24px; }
+    h1 { margin: 0 0 12px; font-size: 36px; }
+    a { margin-top: 16px; }
+    .frame {
+      width: min(100%, 203.33cqh);
+      --photo-width: 100%;
+      --photo-top: -4.54cqh;
+      --pan: 0px;
+      mask-image: linear-gradient(to right, transparent, black 25%);
+    }
+    .scene::after { background: linear-gradient(90deg, var(--ink), #0b1116bd 36%, transparent 75%); }
+  }
+  @media (width < 500px) and (height < 500px) {
+    .frame { --photo-top: 0px; mask-image: linear-gradient(black 36%, transparent 75%); }
+  }
+</style>

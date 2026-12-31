@@ -65,7 +65,7 @@ def run(browser, url, output):
         assert control.bounding_box()['width'] == control_box['width']
         if w in (320, 768):
             capture(f'long-{w}')
-        title.evaluate("el => el.textContent = '首页'")
+        title.evaluate("el => el.textContent = '回声档案局'")
         if w < 768:
             expect(topbar).to_be_hidden()
             expect(nav.locator('.brand')).to_have_css('height', '56px')
@@ -149,12 +149,12 @@ def run(browser, url, output):
         capture('archive')
     home_brand.click()
     expect(page).to_have_url(url + '/')
-    expect(page.locator('h1')).to_have_text('首页')
+    expect(page.locator('h1')).to_have_text('回声档案局')
     for path, label in ROUTES.items():
         page.goto(url + path + '?from=nav', wait_until='domcontentloaded')
         expect(current).to_have_count(1)
         expect(current).to_have_accessible_name(label)
-        expect(page.locator('h1')).to_have_text(label)
+        expect(page.locator('h1')).to_have_text('回声档案局' if path == '/' else label)
     page.goto(url)
     key('Tab')
     key('Tab')
@@ -194,7 +194,7 @@ def run(browser, url, output):
     for label in ROUTES.values():
         toggle.tap()
         touch.get_by_role('link', name=label, exact=True).tap()
-        expect(touch.locator('h1')).to_have_text(label)
+        expect(touch.locator('h1')).to_have_text('回声档案局' if label == '首页' else label)
         expect(toggle).to_have_attribute('aria-expanded', 'false')
         expect(touch.locator('#sections a').first).to_be_hidden()
         toggle.tap()

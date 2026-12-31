@@ -1,0 +1,135 @@
+---
+interface Props { src: string }
+const facilities = [
+  { id: 'dish', label: '接收阵列', x: 1104, y: 365, dx: 50, dy: 78 },
+  { id: 'train', label: '跨谷运输线', x: 690, y: 709, dx: 66, dy: 86 },
+];
+---
+
+<div class="facilities" data-src={Astro.props.src}>
+  {facilities.map(({ id, label, x, y, dx, dy }) => (
+    <div class="marker" data-id={id} data-x={x} data-y={y} hidden>
+      <svg width="1" height="1" overflow="visible" fill="none">
+        <path d={`M0 0 L${dx} -${dy} h105`} stroke="currentColor" />
+        <circle r="7" fill="var(--ink)" stroke="var(--gold)" />
+        <circle r="3" fill="var(--gold)" />
+      </svg>
+      <span style={{ left: dx + 'px', bottom: (dy + 5) + 'px' }}>{label}</span>
+    </div>
+  ))}
+  <div class="ruler" hidden>
+    <span>0%</span><span>100%</span>
+    <div class="scale">
+      <b data-for="train"></b><b data-for="dish"></b>
+    </div>
+  </div>
+</div>
+
+<script>
+  for (const layer of document.querySelectorAll<HTMLElement>('.facilities')) {
+    const bounds = layer.parentElement!.querySelector<HTMLElement>('.photo-bounds')!;
+    const markers = layer.querySelectorAll<HTMLElement>('.marker');
+    const ruler = layer.querySelector<HTMLElement>('.ruler')!;
+    function place() {
+      const view = layer.getBoundingClientRect();
+      const photo = bounds.getBoundingClientRect();
+      if (!view.width || !photo.width) return;
+      let showScale = view.width >= 1100 && view.height >= 540;
+      let previousX: number | undefined;
+      // 2.4 的两个设施均在延展天空下方，photo.top 已含窄屏补高。
+      for (const marker of markers) {
+        const x = photo.left - view.left + Number(marker.dataset.x) * photo.width / 1536;
+        const y = photo.top - view.top + Number(marker.dataset.y) * photo.height / 1024;
+        marker.style.left = x + 'px';
+        marker.style.top = y + 'px';
+        const train = marker.dataset.id === 'train';
+        const fits = view.width >= (train ? 900 : 680) && view.height >= (train ? 400 : 320);
+        marker.hidden = !fits || x < 12 || x + 183 > view.width || y < 119 || y + 12 > view.height;
+        const tick = ruler.querySelector<HTMLElement>(`[data-for="${marker.dataset.id}"]`)!;
+        const percent = 100 * x / view.width;
+        tick.style.left = percent + '%';
+        tick.textContent = (train ? '运输线 ' : '阵列 ') + percent.toFixed(1) + '%';
+        showScale &&= !marker.hidden && percent > 14 && percent < 86;
+        // 位置尺内宽 404 px，两组读数中心至少相隔 88 px。
+        if (previousX !== undefined && Math.abs(x - previousX) * 404 < 88 * view.width) {
+          showScale = false;
+        }
+        previousX = x;
+      }
+      ruler.hidden = !showScale;
+    }
+
+    // 只在背景能解码时显示定位线，图片和脚本不影响正文入口。
+    const image = new Image();
+    image.src = layer.dataset.src!;
+    image.decode().then(() => {
+      const observer = new ResizeObserver(place);
+      observer.observe(layer);
+      observer.observe(bounds);
+    }).catch(() => { /* 无图时保持隐藏。 */ });
+  }
+</script>
+
+<style>
+  .facilities {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+  .marker { position: absolute; width: 0; height: 0; }
+  svg { position: absolute; top: 0; left: 0; filter: drop-shadow(0 1px 1px var(--ink)); }
+  .marker span {
+    position: absolute;
+    padding: 1px 4px;
+    background: rgb(11 17 22 / 86%);
+    color: var(--white);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  /* 1.5 横向位置尺只属于点云视图。 */
+  :global(.scene:not([data-view="scan"])) .ruler { display: none; }
+  .ruler {
+    position: absolute;
+    bottom: 27px;
+    left: 60px;
+    width: 460px;
+    height: 52px;
+    background: var(--ink);
+    color: var(--mist);
+    font: 13px/20px Consolas, monospace;
+  }
+  .ruler span { position: absolute; top: 25px; left: 28px; transform: translateX(-50%); }
+  .ruler span + span { left: auto; right: 28px; transform: translateX(50%); }
+  .scale {
+    position: absolute;
+    inset: 10px 28px auto;
+    height: 11px;
+    border-bottom: 1px solid var(--line);
+    background: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 25%),
+                repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 5%) bottom / 100% 5px no-repeat;
+    box-shadow: 1px 0 currentColor;
+  }
+  .scale b {
+    position: absolute;
+    top: 15px;
+    color: var(--white);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .scale b::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1.5px);
+    bottom: 100%;
+    width: 3px;
+    height: 18px;
+    background: var(--gold);
+  }
+  @media (width < 768px) {
+    .facilities { visibility: hidden; }
+  }
+</style>
