@@ -49,7 +49,8 @@ def run(browser, root, url, output):
     def load(name, values):
         subprocess.run(['node', str(ROOT / 'node_modules/astro/bin/astro.mjs'), 'build', '--silent'],
                        cwd=root, check=True)
-        check_output(root / 'dist', ['DRAFT-HIDDEN', 'UNAPPROVED', 'TEST-BODY-'])
+        check_output(root / 'dist', ['DRAFT-HIDDEN', 'UNAPPROVED', 'TEST-BODY-secret', 'TEST-BODY-pending'])
+        assert 'TEST-BODY-' not in (root / 'dist/index.html').read_text(encoding='utf-8')
         page.set_viewport_size({'width': 1440, 'height': 940})
         page.goto(url, wait_until='networkidle')
         expect(link).to_have_count(1)
