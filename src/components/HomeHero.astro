@@ -1,5 +1,8 @@
 ---
 import station from '../assets/station-b.webp';
+import valley from '../assets/parallax-valley.webp';
+import facilities from '../assets/parallax-station.webp';
+import ledge from '../assets/parallax-ledge.webp';
 import FacilityLabels from './FacilityLabels.astro';
 import SceneSwitch from './SceneSwitch.astro';
 
@@ -9,7 +12,11 @@ const { action } = Astro.props;
 
 <div class="hero" style={{ '--station': 'url("' + station.src + '")' }}>
   <div class="scene" aria-hidden="true">
-    <div class="frame"><div class="photo-bounds"></div></div>
+    <div class="frame">
+      <div class="photo-bounds">
+        <canvas hidden width="1536" height="1024" data-layers={JSON.stringify([valley.src, facilities.src, ledge.src])}></canvas>
+      </div>
+    </div>
     <FacilityLabels src={station.src} />
   </div>
   <div class="copy">
@@ -23,6 +30,89 @@ const { action } = Astro.props;
 </div>
 
 <script>
+  function setupParallax(hero: HTMLElement) {
+    const scene = hero.querySelector<HTMLElement>('.scene')!;
+    const canvas = scene.querySelector('canvas')!;
+    const enabled = matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    let layers: HTMLImageElement[] | undefined;
+    let loading = false;
+    let failed = false;
+    let frame = 0;
+    let pointer: PointerEvent | undefined;
+    let last = '';
+
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pointer = undefined;
+      if (canvas.hidden) return;
+      canvas.hidden = true;
+      last = '';
+      scene.dispatchEvent(new CustomEvent('facilityshift', { detail: [0, 0] }));
+    }
+
+    function draw() {
+      frame = 0;
+      if (!pointer || !layers || !enabled.matches || scene.dataset.view === 'scan') return reset();
+      const rect = hero.getBoundingClientRect();
+      const axis = (n: number) => Math.max(-1, Math.min(1, 2 * n - 1));
+      const u = axis((pointer.clientX - rect.left) / rect.width);
+      const v = axis((pointer.clientY - rect.top) / rect.height);
+      // 2.4 使用原图整数像素，三层合成后由 photo-bounds 统一缩放和裁切。
+      const x = Math.round(3 * u), y = Math.round(2 * v);
+      const nearX = Math.round(7 * u), nearY = Math.round(4 * v);
+      const position = [x, y, nearX, nearY].join(',');
+      if (position === last) return;
+      if (!nearX && !nearY) return reset();
+      const context = canvas.getContext('2d');
+      if (!context) return reset();
+      context.drawImage(layers[0], -12, -12);
+      context.drawImage(layers[1], x - 12, y - 12);
+      context.drawImage(layers[2], nearX - 12, nearY - 12);
+      last = position;
+      canvas.hidden = false;
+      scene.dispatchEvent(new CustomEvent('facilityshift', { detail: [x, y] }));
+    }
+
+    hero.addEventListener('pointermove', async event => {
+      if (event.pointerType !== 'mouse' || !enabled.matches || scene.dataset.view === 'scan') return reset();
+      pointer = event;
+      if (!layers) {
+        if (loading || failed) return;
+        loading = true;
+        const sources: string[] = JSON.parse(canvas.dataset.layers!);
+        try {
+          layers = await Promise.all(sources.map(async src => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return image;
+          }));
+        } catch {
+          // 本次悬停保留静态底图，重新进入场景时允许重试。
+          failed = !!pointer;
+          return reset();
+        } finally {
+          loading = false;
+        }
+      }
+      if (pointer && !frame) frame = requestAnimationFrame(draw);
+    });
+    hero.addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') reset(); });
+    hero.addEventListener('pointerleave', () => {
+      failed = false;
+      reset();
+    });
+    hero.addEventListener('pointercancel', reset);
+    enabled.addEventListener('change', reset);
+    new MutationObserver(reset).observe(scene, { attributes: true, attributeFilter: ['data-view'] });
+    window.addEventListener('resize', reset);
+    window.addEventListener('scroll', reset, { passive: true });
+    window.addEventListener('blur', reset);
+    window.addEventListener('pagehide', reset);
+    document.addEventListener('visibilitychange', reset);
+  }
+
   const introKey = 'echo-archives:home-intro-seen';
   const hero = document.querySelector<HTMLElement>('.hero');
   if (hero) {
@@ -46,6 +136,7 @@ const { action } = Astro.props;
       window.addEventListener('pagehide', endIntro);
       hero.classList.add('entry-initial');
     }
+    setupParallax(hero);
   }
 </script>
 
@@ -79,6 +170,7 @@ const { action } = Astro.props;
     right: calc(-1 * var(--pan));
     top: var(--photo-top);
   }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .scene::after {
     content: '';
     position: absolute;

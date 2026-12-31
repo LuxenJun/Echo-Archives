@@ -30,6 +30,12 @@ const facilities = [
     const bounds = layer.parentElement!.querySelector<HTMLElement>('.photo-bounds')!;
     const markers = layer.querySelectorAll<HTMLElement>('.marker');
     const ruler = layer.querySelector<HTMLElement>('.ruler')!;
+    let dx = 0, dy = 0;
+    let ready = false;
+    layer.parentElement!.addEventListener('facilityshift', event => {
+      [dx, dy] = (event as CustomEvent<[number, number]>).detail;
+      if (ready) place();
+    });
     function place() {
       const view = layer.getBoundingClientRect();
       const photo = bounds.getBoundingClientRect();
@@ -38,8 +44,8 @@ const facilities = [
       let previousX: number | undefined;
       // 2.4 的两个设施均在延展天空下方，photo.top 已含窄屏补高。
       for (const marker of markers) {
-        const x = photo.left - view.left + Number(marker.dataset.x) * photo.width / 1536;
-        const y = photo.top - view.top + Number(marker.dataset.y) * photo.height / 1024;
+        const x = photo.left - view.left + (Number(marker.dataset.x) + dx) * photo.width / 1536;
+        const y = photo.top - view.top + (Number(marker.dataset.y) + dy) * photo.height / 1024;
         marker.style.left = x + 'px';
         marker.style.top = y + 'px';
         const train = marker.dataset.id === 'train';
@@ -63,6 +69,7 @@ const facilities = [
     const image = new Image();
     image.src = layer.dataset.src!;
     image.decode().then(() => {
+      ready = true;
       const observer = new ResizeObserver(place);
       observer.observe(layer);
       observer.observe(bounds);
