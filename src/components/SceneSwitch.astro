@@ -22,51 +22,127 @@ import scan from '../assets/station-scan.webp';
 </div>
 
 <script>
+  import { loadScan, scanFrame } from '../lib/scan';
+
   for (const tools of document.querySelectorAll<HTMLElement>('.view-tools')) {
     const scene = tools.parentElement!.querySelector<HTMLElement>('.scene')!;
     const buttons = tools.querySelectorAll('button');
     const status = tools.querySelector<HTMLElement>('[role="status"]')!;
-    let pending: HTMLImageElement | undefined;
-    let ready = false;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const bounds = scene.querySelector<HTMLElement>('.photo-bounds')!;
+    const photo = new Image();
+    const image = new Image();
+    let imageReady = false;
+    let pending: AbortController | undefined;
+    let data: Awaited<ReturnType<typeof loadScan>> | undefined;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let progress = 0;
+    let target = 0;
+    let frame = 0;
+    let last = 0;
 
     function select(mode: string) {
-      scene.dataset.view = mode;
+      target = mode === 'scan' ? 1 : 0;
       for (const button of buttons) {
         button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
       }
       status.textContent = '';
+      if (target === progress || reduced.matches || !data || document.hidden) {
+        finish();
+        return;
+      }
+      // 转场期间使用固定机位，暂停视差和车辆，反向时从当前进度继续。
+      if (!ctx) {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'scan-pass';
+        canvas.width = 1536;
+        canvas.height = 1024;
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+        ctx = canvas.getContext('2d');
+        if (!ctx) return finish();
+        scene.dataset.view = 'scan';
+        bounds.append(canvas);
+        scanFrame(ctx, data, photo, progress);
+      }
+      if (!frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    function tick(now: number) {
+      const step = Math.max(0, now-last) / 1500;
+      last = now;
+      progress = target ? Math.min(1,progress+step) : Math.max(0,progress-step);
+      if (progress === target) return finish();
+      scanFrame(ctx!, data!, photo, progress);
+      frame = requestAnimationFrame(tick);
+    }
+
+    function finish() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      progress = target;
+      ctx?.canvas.remove();
+      ctx = null;
+      scene.dataset.view = target ? 'scan' : 'photo';
+    }
+
+    async function requestScan() {
+      if (pending || target) return;
+      const request = pending = new AbortController();
+      status.textContent = '加载中…';
+      try {
+        if (!imageReady) {
+          image.src = tools.dataset.scan!;
+          await image.decode();
+          request.signal.throwIfAborted();
+          scene.style.setProperty('--scan', 'url("' + image.src + '")');
+          imageReady = true;
+        }
+        if (!reduced.matches && !data) {
+          photo.src = scene.querySelector<HTMLElement>('.facilities')!.dataset.src!;
+          const [samples] = await Promise.all([loadScan(request.signal), photo.decode()]);
+          request.signal.throwIfAborted();
+          data = samples;
+        }
+        select('scan');
+      } catch {
+        if (pending !== request) return;
+        request.abort();
+        select('photo');
+        status.textContent = '失败，请重试';
+      } finally {
+        if (pending === request) pending = undefined;
+      }
     }
 
     for (const button of buttons) {
-      button.addEventListener('click', async () => {
+      button.addEventListener('click', () => {
         if (button.dataset.mode === 'photo') {
+          pending?.abort();
           pending = undefined;
           select('photo');
           return;
         }
-        if (pending) return;
-        if (!ready) {
-          const image = new Image();
-          pending = image;
-          status.textContent = '加载中…';
-          image.src = tools.dataset.scan!;
-          try {
-            await image.decode();
-          } catch {
-            if (pending !== image) return;
-            pending = undefined;
-            status.textContent = '失败，请重试';
-            return;
-          }
-          // 请求期间可能已经返回实景，或重新发起了加载。
-          if (pending !== image) return;
-          pending = undefined;
-          scene.style.setProperty('--scan', 'url("' + image.src + '")');
-          ready = true;
-        }
-        select('scan');
+        void requestScan();
       });
     }
+    reduced.addEventListener('change', () => {
+      if (!reduced.matches) return;
+      if (pending) {
+        pending.abort();
+        pending = undefined;
+        void requestScan();
+      } else if (frame) finish();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && frame) finish(); });
+    window.addEventListener('pagehide', () => {
+      pending?.abort();
+      pending = undefined;
+      status.textContent = '';
+      if (frame) finish();
+    });
     tools.hidden = false;
   }
 </script>
