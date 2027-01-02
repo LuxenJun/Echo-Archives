@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { CollectionEntry } from 'astro:content';
-import { featuredWork, publicWorks } from '../src/lib/content/works';
+import { featuredWork, publicWorks, worksPageRows, worksPages, worksPageUrl, worksQueryPage } from '../src/lib/content/works';
 
 type Work = CollectionEntry<'works'>;
 const now = Date.parse('2026-12-31T12:00:00Z');
@@ -35,4 +35,21 @@ it('重复短名称、路径、日期、详情正文与推荐条目均会报告�
   expect(() => publicWorks([work('bad-date', 'tomorrow')], now)).toThrow(/更新时间无效/);
   expect(() => publicWorks([{ ...work('empty'), body: '' }], now)).toThrow(/缺少详情正文/);
   expect(() => publicWorks([work('one', undefined, true), work('two', undefined, true)], now)).toThrow(/推荐作品重复/);
+});
+
+it('零件保留索引页，单件和六件不分页，七件仅有一个末页条目', () => {
+  const rows = ['推荐作品', 'A', 'B', 'C', 'D', 'E', 'F'];
+  expect([0, 1, 6, 7, 12, 13].map(worksPages)).toEqual([1, 1, 1, 2, 2, 3]);
+  expect(worksPageRows([], 1)).toEqual([]);
+  expect(worksPageRows(rows.slice(0, 1), 1)).toEqual(['推荐作品']);
+  expect(worksPageRows(rows, 1)).toEqual(rows.slice(0, 6));
+  expect(worksPageRows(rows, 2)).toEqual(['F']);
+  expect(rows).toHaveLength(7);
+});
+
+it('分享页码规范化为静态路径，非法取首页，越界取末页', () => {
+  expect(['abc', '0', '-1', '1.5', '', '1', '02', '999'].map(raw => worksQueryPage(raw, 2)))
+    .toEqual([1, 1, 1, 1, 1, 1, 2, 2]);
+  expect(worksPageUrl(1)).toBe('/works/');
+  expect(worksPageUrl(2)).toBe('/works/page/2/');
 });

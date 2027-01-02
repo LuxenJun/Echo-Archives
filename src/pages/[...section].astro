@@ -4,9 +4,9 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import HomeFeatures from '../components/HomeFeatures.astro';
 import Seal from '../assets/navigation/B.svg';
 
-// 开发记录和生活随笔由独立页面生成。
+// 内容栏目由各自的索引页生成。
 export function getStaticPaths() {
-  return navigation.filter(item => item.id !== 'dev' && item.id !== 'life').map(({ label, href }) => ({
+  return navigation.filter(item => item.id === 'home' || item.id === 'about').map(({ label, href }) => ({
     params: { section: href.slice(1) || undefined },
     props: { label },
   }));

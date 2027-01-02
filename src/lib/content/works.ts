@@ -33,3 +33,21 @@ export function publicWorks(works: Work[], now = Date.now()) {
 export function featuredWork(works: Work[], now = Date.now()) {
   return publicWorks(works, now)[0];
 }
+
+export const worksPageSize = 6;
+
+export function worksPages(count: number) {
+  return Math.max(1, Math.ceil(count / worksPageSize));
+}
+
+export function worksPageRows<T>(works: T[], page: number) {
+  return works.slice((page - 1) * worksPageSize, page * worksPageSize);
+}
+
+export function worksPageUrl(page: number) {
+  return page <= 1 ? '/works/' : `/works/page/${page}/`;
+}
+
+export function worksQueryPage(raw: string, totalPages: number) {
+  return /^\d+$/.test(raw) ? Math.max(1, Math.min(Number(raw), totalPages)) : 1;
+}

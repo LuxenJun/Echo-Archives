@@ -1,0 +1,90 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import WorkCard from '../../components/WorkCard.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { publicWorks, worksPageRows, worksPages, worksPageUrl } from '../../lib/content/works';
+import '../../styles/works.css';
+
+export async function getStaticPaths() {
+  const works = publicWorks(await getCollection('works'));
+  const pages = worksPages(works.length);
+  return Array.from({ length: pages }, (_, index) => ({
+    params: { page: index ? `page/${index + 1}` : undefined },
+    props: { page: index + 1, pages, total: works.length, rows: worksPageRows(works, index + 1) },
+  }));
+}
+
+interface Props {
+  page: number;
+  pages: number;
+  total: number;
+  rows: CollectionEntry<'works'>[];
+}
+const { page, pages, total, rows } = Astro.props;
+---
+
+<SiteLayout title={page === 1 ? '作品展示' : `作品展示 · 第 ${page} 页`} sectionTransition={page === 1}>
+  <main class="works-index" data-works-pages={pages}>
+    <header class="works-heading">
+      <div class="works-label" aria-hidden="true" lang="en">PROJECTS<span>/</span>03</div>
+      <h1 tabindex="-1">作品展示</h1>
+    </header>
+    {total === 0 ? (
+      <div class="works-empty">
+        <p>还没有公开作品。</p>
+        <a href="/">返回首页 <span aria-hidden="true">→</span></a>
+      </div>
+    ) : (
+      <ul class:list={['works-list', { 'works-single': total === 1 }]} role="list" aria-label="公开作品">
+        {rows.map(work => <li><WorkCard work={work} single={total === 1} /></li>)}
+      </ul>
+    )}
+    {pages > 1 && <nav class="works-pager" aria-label="作品翻页">
+      {page > 1 ? <a href={worksPageUrl(page - 1)}>上一页</a> : <span aria-disabled="true">上一页</span>}
+      <span class="works-page-count" aria-current="page" aria-label={`第 ${page} 页，共 ${pages} 页`}>{page} / {pages}</span>
+      {page < pages ? <a href={worksPageUrl(page + 1)}>下一页</a> : <span aria-disabled="true">下一页</span>}
+    </nav>}
+  </main>
+</SiteLayout>
+
+<script>
+  import { worksPageUrl, worksQueryPage } from '../../lib/content/works';
+
+  const root = document.querySelector<HTMLElement>('.works-index')!;
+  const url = new URL(location.href);
+  const rawPage = url.searchParams.get('page');
+  if (rawPage !== null) {
+    url.pathname = worksPageUrl(worksQueryPage(rawPage, Number(root.dataset.worksPages)));
+    url.searchParams.delete('page');
+    location.replace(url.href);
+  }
+
+  root.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest<HTMLAnchorElement>('.work-card');
+    if (link) history.replaceState({ ...history.state, works: { path: link.pathname, y: scrollY } }, '');
+  });
+  window.addEventListener('pageshow', event => {
+    const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (event.persisted || entry?.type === 'back_forward') {
+      const saved = history.state?.works;
+      if (!saved) return;
+      const link = Array.from(root.querySelectorAll<HTMLAnchorElement>('.work-card')).find(a => a.pathname === saved.path);
+      if (link) requestAnimationFrame(() => {
+        link.focus({ preventScroll: true });
+        window.scrollTo(0, saved.y);
+      });
+    } else if (entry?.type === 'navigate' && document.referrer && !location.hash) {
+      const previous = new URL(document.referrer);
+      if (previous.origin === location.origin && /^\/works(?:\/page\/[1-9]\d*)?\/?$/.test(previous.pathname)) {
+        root.querySelector('h1')?.focus({ preventScroll: true });
+      }
+    }
+  });
+
+  for (const image of root.querySelectorAll<HTMLImageElement>('.work-media img')) {
+    const useText = () => { image.closest('figure')!.hidden = true; };
+    image.addEventListener('error', useText, { once: true });
+    if (image.complete && !image.naturalWidth) useText();
+  }
+</script>

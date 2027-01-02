@@ -44,7 +44,10 @@ const works = defineCollection({
     draft: z.boolean().default(true),
     cover: image().optional(),
     coverAlt: z.string().trim().optional(),
-  }).refine(work => !work.cover || !!work.coverAlt, { message: '封面图片必须填写 coverAlt' }),
+    coverKind: z.enum(['screenshot', 'design']).optional(),
+    status: z.enum(['in-development', 'available', 'archived']).optional(),
+  }).refine(work => !work.cover || !!work.coverAlt, { message: '封面图片必须填写 coverAlt' })
+    .refine(work => !work.coverKind || !!work.cover, { message: '填写 coverKind 时必须提供封面图片' }),
 });
 
 export const collections = { posts, works };

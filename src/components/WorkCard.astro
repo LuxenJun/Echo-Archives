@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { work: CollectionEntry<'works'>; single: boolean }
+const { work, single } = Astro.props;
+const { slug, title, purpose, summary, cover, coverAlt, coverKind, status, featured } = work.data;
+const coverLabel = coverKind === 'design' ? '界面设计稿' : coverKind === 'screenshot' ? '产品截图' : '作品预览';
+const statusLabel = status && { 'in-development': '开发中', available: '可试用', archived: '已归档' }[status];
+const titleId = `work-title-${slug}`;
+---
+
+<a class="work-card" href={`/works/${encodeURIComponent(slug)}/`} aria-labelledby={titleId}>
+  <div class="work-info">
+    {(single || featured || statusLabel) && <div class="work-meta">
+      {single && <span class="work-index" aria-hidden="true">01　/　01</span>}
+      {featured && !single && <span class="work-featured">推荐作品</span>}
+      {statusLabel && <span>{statusLabel}</span>}
+    </div>}
+    <h2 id={titleId}>{title}</h2>
+    <p class="work-purpose">{purpose}</p>
+    {summary && <p class="work-summary">{summary}</p>}
+  </div>
+  {cover && <figure class="work-media">
+    {single && <svg class="work-scale" aria-hidden="true" viewBox="0 0 640 640" fill="none">
+      <circle cx="320" cy="320" r="309" stroke="currentColor" stroke-opacity=".72" stroke-dasharray="1 15" />
+      <circle cx="320" cy="320" r="299" stroke="currentColor" stroke-opacity=".50" stroke-dasharray="238 32 238 432" transform="rotate(-143 320 320)" />
+      <path d="M320 11v13m0 592v13M11 320h13m592 0h13" stroke="currentColor" />
+    </svg>}
+    <img src={cover.src} width={cover.width} height={cover.height} alt={coverAlt!}
+      loading={single ? undefined : 'lazy'} fetchpriority={single ? 'high' : undefined} />
+    <figcaption>{coverLabel}</figcaption>
+  </figure>}
+  <span class="work-action">查看作品 <span aria-hidden="true">→</span></span>
+</a>
