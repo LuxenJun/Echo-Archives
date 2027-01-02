@@ -11,8 +11,8 @@ function setupContents(root: HTMLElement, toc: HTMLElement) {
   expand(false);
   mobile.addEventListener('change', () => expand(false));
   button.addEventListener('click', () => expand(Boolean(toc.hidden)));
-  toc.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && mobile.matches) {
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && mobile.matches && !toc.hidden) {
       expand(false);
       button.focus();
     }

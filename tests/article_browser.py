@@ -146,12 +146,54 @@ def verify(browser, base, out):
             box.evaluate('el => el.scrollLeft = 0')
             assert page.evaluate('scrollX === 0')
         report['sizes'].append([w, h, measures])
+    report['escape'] = []
+    for w, h in [(320, 568), (767, 620), (390, 844)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        page.evaluate('scrollTo(0,0)')
+        for mode in ('Enter', 'Tab', 'tap'):
+            if mode == 'tap':
+                button.tap()
+            else:
+                button.focus()
+                page.keyboard.press('Enter')
+            expect(toc).to_be_visible()
+            expect(button).to_have_attribute('aria-expanded', 'true')
+            if mode == 'Tab':
+                page.keyboard.press('Tab')
+                expect(links.first).to_be_focused()
+            else:
+                expect(button).to_be_focused()
+            if w == 390 and mode == 'Enter':
+                page.screenshot(path=out / 'expanded.png')
+            page.keyboard.press('Escape')
+            expect(toc).to_be_hidden()
+            expect(button).to_have_attribute('aria-expanded', 'false')
+            expect(button).to_be_focused()
+            report['escape'].append(dict(width=w, mode=mode, closed=True, focus='button'))
+            if w == 390 and mode == 'Enter':
+                page.screenshot(path=out / 'escape.png')
+
     button.tap()
+    menu = page.locator('#site-nav button')
+    menu.tap()
+    expect(menu).to_have_attribute('aria-expanded', 'true')
+    page.keyboard.press('Escape')
+    expect(menu).to_have_attribute('aria-expanded', 'false')
+    expect(menu).to_be_focused()
     expect(toc).to_be_visible()
-    page.screenshot(path=out / 'expanded.png')
+    page.set_viewport_size(dict(width=768, height=844))
+    expect(button).to_be_hidden()
     links.first.focus()
     page.keyboard.press('Escape')
-    expect(button).to_be_focused()
+    expect(toc).to_be_visible()
+    expect(links.first).to_be_focused()
+    page.set_viewport_size(dict(width=390, height=844))
+    expect(toc).to_be_hidden()
+    expect(button).to_have_attribute('aria-expanded', 'false')
+    page.locator('.prose pre').focus()
+    page.keyboard.press('Escape')
+    expect(page.locator('.prose pre')).to_be_focused()
+    report.update(menuIsolation=True, resize768=True, closedFocus=True)
     button.tap()
     links.nth(1).tap()
     expect(toc).to_be_hidden()
