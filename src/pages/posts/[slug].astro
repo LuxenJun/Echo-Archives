@@ -5,18 +5,21 @@ import { publishedPosts } from '../../lib/content/latest';
 import { devIndex } from '../../lib/content/devIndex';
 import { articleLinks, type ArticleLinks } from '../../lib/content/article';
 import DevArticle from '../../components/DevArticle.astro';
+import { lifeNeighbors, type LifeNeighbors } from '../../lib/content/life';
+import LifeArticle from '../../components/LifeArticle.astro';
 
 export async function getStaticPaths() {
   const now = Date.now();
   const posts = publishedPosts(await getCollection('posts'), now);
   const links = articleLinks(devIndex(posts, await getCollection('works'), now));
+  const journal = lifeNeighbors(posts);
   return posts.map(post => ({
-    params: { slug: post.data.slug }, props: { post, related: links.get(post.data.slug) },
+    params: { slug: post.data.slug }, props: { post, related: links.get(post.data.slug), neighbors: journal.get(post.data.slug) },
   }));
 }
 
-interface Props { post: CollectionEntry<'posts'>; related?: ArticleLinks }
-const { post, related } = Astro.props;
+interface Props { post: CollectionEntry<'posts'>; related?: ArticleLinks; neighbors?: LifeNeighbors }
+const { post, related, neighbors } = Astro.props;
 const { title, category } = post.data;
 const { Content, headings } = await render(post);
 ---
@@ -24,6 +27,8 @@ const { Content, headings } = await render(post);
 <SiteLayout title={title} category={category}>
   {category === 'dev' && related ? (
     <DevArticle related={related} headings={headings}><Content /></DevArticle>
+  ) : category === 'life' ? (
+    <LifeArticle post={post} {...neighbors}><Content /></LifeArticle>
   ) : (
   <main>
     <article>

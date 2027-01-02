@@ -1,0 +1,36 @@
+.journal.life-article { max-width: 764px; padding-top: clamp(42px, 4.3vw, 62px); }
+.life-article .journal-label { gap: 20px; }
+.life-article .journal-label a { padding-block: 13px; margin-block: -13px; }
+.life-article h1 { margin: 30px 0 43px; font-size: 42px; line-height: 1.4; }
+.life-article figure { margin: 0 0 42px; }
+.life-article article img { display: block; width: 100%; height: auto; }
+.life-article figcaption, .life-article .photo-error { display: block; margin-top: 14px; color: var(--mist); font-size: 14px; line-height: 1.8; }
+.life-prose { font-size: 20px; line-height: 1.9; }
+.life-prose > :first-child { margin-top: 0; }
+.life-prose p { margin-block: 0 1.35em; }
+.life-prose :is(pre, table) { display: block; overflow-x: auto; }
+.life-prose a, .life-article footer > a { color: var(--gold); }
+.life-prose a { text-decoration: underline; text-underline-offset: 4px; }
+.life-article footer { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); margin-top: 52px; padding-top: 14px; }
+.life-article footer > a { flex: none; }
+.life-article footer a { display: inline-block; padding-block: 12px; min-height: 44px; line-height: 1.6; }
+.life-article footer nav { display: flex; gap: 22px; text-align: right; }
+.life-article footer nav a { color: var(--mist); }
+.life-article footer nav span { margin-right: 14px; white-space: nowrap; }
+.life-article .photo-open { display: block; padding: 0; border: none; background: none; width: 100%; cursor: zoom-in; }
+html:has(.life-article dialog[open]) { overflow: hidden; }
+.life-article dialog { position: fixed; inset: 0; max-width: none; max-height: none; width: 100%; height: 100dvh; margin: 0; padding: 72px 4vw 20px; border: 0; background: transparent; color: var(--white); }
+.life-article dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 12px; }
+.life-article dialog::backdrop { background: #070d12f5; }
+.life-article dialog button { position: absolute; right: 4vw; top: 14px; min-height: 44px; padding-inline: 16px; border: 1px solid var(--line); background: var(--steel); color: var(--white); font-size: 16px; cursor: pointer; }
+.life-article dialog img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.life-article dialog p { margin: 0; max-height: 20dvh; overflow-y: auto; color: var(--mist); font-size: 15px; line-height: 1.6; }
+.life-article dialog p:empty { display: none; }
+@media (width < 768px) {
+  .journal.life-article { padding-top: 34px; }
+  .life-article h1 { margin: 18px 0 24px; font-size: 28px; }
+  .life-article figure { margin-bottom: 26px; }
+  .life-prose { font-size: 18px; }
+  .life-article footer { display: block; margin-top: 36px; }
+  .life-article footer nav { display: grid; gap: 0; text-align: left; }
+}

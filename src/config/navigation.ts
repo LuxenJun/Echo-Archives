@@ -12,6 +12,7 @@ export type Section = (typeof navigation)[number]['id'];
 export function currentSection(pathname: string, category?: 'dev' | 'life'): Section | undefined {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path.startsWith('/posts/')) return category;
+  if (/^\/life\/page\/[1-9]\d*$/.test(path)) return 'life';
   if (path.startsWith('/works/')) return 'works';
   return navigation.find(({ href }) => href === path)?.id;
 }

@@ -1,0 +1,92 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PhotoCredit from '../../components/PhotoCredit.astro';
+import { lifeEntries, lifePageRows, lifePages, lifePageUrl } from '../../lib/content/life';
+import { excerpt } from '../../lib/content/devIndex';
+import '../../styles/life.css';
+
+export async function getStaticPaths() {
+  const posts = lifeEntries(await getCollection('posts'));
+  const total = lifePages(posts.length);
+  return Array.from({ length: total }, (_, index) => ({
+    params: { page: index ? 'page/' + (index + 1) : undefined },
+    props: { page: index + 1, total, ...lifePageRows(posts, index + 1) },
+  }));
+}
+
+interface Props { page: number; total: number; featured?: CollectionEntry<'posts'>; rows: CollectionEntry<'posts'>[] }
+const { page, total, featured, rows } = Astro.props;
+const lead = featured?.data;
+const summary = lead?.summary || excerpt(featured?.rendered?.html);
+---
+<SiteLayout title={page === 1 ? '生活随笔' : '生活随笔 · 第 ' + page + ' 页'} sectionTransition={page === 1}>
+  <main class="journal life-list" data-pages={total}>
+    <header>
+      <div class="journal-label" lang="en" aria-hidden="true">JOURNAL　 /　 02</div>
+      <h1 tabindex="-1">生活随笔</h1>
+    </header>
+    {lead && (
+      <a class:list={['life-lead', { illustrated: !!lead.cover }]} href={'/posts/' + encodeURIComponent(lead.slug) + '/'} aria-labelledby="lead-title">
+        {lead.cover && <img src={lead.cover.src} width={lead.cover.width} height={lead.cover.height} style={{objectPosition: lead.coverPosition}} alt={lead.coverAlt!} fetchpriority="high" />}
+        <div>
+          <time datetime={lead.publishedAt}>{lead.publishedAt.slice(0, 10).replaceAll('-', '.')}</time>
+          <h2 id="lead-title">{lead.title}</h2>
+          {summary && <p>{summary}</p>}
+          <span>阅读全文 <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    )}
+    {rows.length > 0 && <ul>
+      {rows.map(({ data }) => <li><a href={'/posts/' + encodeURIComponent(data.slug) + '/'}>
+        <time datetime={data.publishedAt}>{data.publishedAt.slice(0, 10).replaceAll('-', '.')}</time>
+        <strong>{data.title}</strong><span aria-hidden="true">→</span>
+      </a></li>)}
+    </ul>}
+    {!lead && !rows.length && <p class="life-empty">还没有发布随笔 <a href="/">返回首页</a></p>}
+    {total > 1 && <nav aria-label="生活随笔翻页">
+      <a href={page > 1 ? lifePageUrl(page - 1) : undefined} aria-disabled={page === 1 || undefined}>上一页</a>
+      <span aria-current="page">{page} / {total}</span>
+      <a href={page < total ? lifePageUrl(page + 1) : undefined} aria-disabled={page === total || undefined}>下一页</a>
+    </nav>}
+    {lead?.cover && lead.coverCredit && <PhotoCredit credit={lead.coverCredit} />}
+  </main>
+</SiteLayout>
+<script>
+  import { lifePageUrl } from '../../lib/content/life';
+  const root = document.querySelector<HTMLElement>('.life-list')!;
+  const query = new URLSearchParams(location.search);
+  if (query.has('page')) {
+    const value = query.get('page')!;
+    const page = /^\d+$/.test(value) ? Math.min(Number(value), Number(root.dataset.pages)) : 1;
+    location.replace(lifePageUrl(page));
+  }
+  root.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href^="/posts/"]');
+    if (link) history.replaceState({ ...history.state, life: { path: link.pathname, y: scrollY } }, '');
+  });
+  window.addEventListener('pageshow', event => {
+    const type = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+    if (event.persisted || type?.type === 'back_forward') {
+      const saved = history.state?.life;
+      if (!saved) return;
+      const link = Array.from(root.querySelectorAll('a')).find(a => a.pathname === saved.path);
+      if (link) requestAnimationFrame(() => {
+        link.focus({ preventScroll: true });
+        window.scrollTo(0, saved.y);
+      });
+    } else if (type?.type === 'navigate' && document.referrer && new URL(document.referrer).origin === location.origin && /^\/life(?:\/page\/\d+)?\/?$/.test(new URL(document.referrer).pathname)) {
+      root.querySelector('h1')?.focus({ preventScroll: true });
+    }
+  });
+  const cover = root.querySelector('img');
+  if (cover) {
+    const fallback = () => {
+      cover.closest('a')?.classList.remove('illustrated');
+      cover.remove();
+    };
+    cover.addEventListener('error', fallback);
+    if (cover.complete && !cover.naturalWidth) fallback();
+  }
+</script>

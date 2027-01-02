@@ -9,7 +9,7 @@ const source = {
 
 const posts = defineCollection({
   loader: glob({ ...source, pattern: ['dev/**/*.md', 'life/**/*.md'] }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     slug: z.string().trim().min(1),
     title: z.string().trim().min(1),
     category: z.enum(['dev', 'life']),
@@ -18,6 +18,17 @@ const posts = defineCollection({
     project: z.string().trim().optional(),
     projectId: z.string().trim().regex(/^[\p{L}\p{N}_-]+$/u).optional(),
     summary: z.string().trim().optional(),
+    cover: image().optional(),
+    coverAlt: z.string().trim().optional(),
+    coverCaption: z.string().trim().optional(),
+    coverPosition: z.string().regex(/^(?:100|\d{1,2})% (?:100|\d{1,2})%$/).optional(),
+    coverCredit: z.object({
+      author: z.string().trim().min(1), source: z.url({ protocol: /^https?$/ }),
+      license: z.string().trim().min(1), licenseUrl: z.url({ protocol: /^https?$/ }),
+      changes: z.string().trim().optional(),
+    }).optional(),
+  }).refine(post => post.category !== 'life' || !post.cover || !!post.coverAlt, {
+    message: '随笔封面图片必须填写 coverAlt',
   }),
 });
 

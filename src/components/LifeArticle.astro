@@ -1,0 +1,46 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { LifeNeighbors } from '../lib/content/life';
+import PhotoCredit from './PhotoCredit.astro';
+import '../styles/life.css';
+import '../styles/lifeArticle.css';
+
+interface Props extends LifeNeighbors { post: CollectionEntry<'posts'> }
+const { post, newer, older } = Astro.props;
+const { title, publishedAt, cover, coverAlt, coverCaption, coverCredit } = post.data;
+---
+<main class="journal life-article">
+  <article>
+    <header>
+      <div class="journal-label">
+        <a href="/life/" data-list lang="en" aria-label="生活随笔">JOURNAL</a>
+        <span aria-hidden="true">/</span>
+        <time datetime={publishedAt}>{publishedAt.slice(0, 10).replaceAll('-', '.')}</time>
+      </div>
+      <h1>{title}</h1>
+    </header>
+    {cover && <figure>
+      <img src={cover.src} alt={coverAlt!} width={cover.width} height={cover.height} fetchpriority="high" />
+      {coverCaption && <figcaption>{coverCaption}</figcaption>}
+    </figure>}
+    <div class="life-prose"><slot /></div>
+    <footer>
+      <a data-list href="/life/">返回生活随笔</a>
+      {(newer || older) && <nav aria-label="相邻生活随笔">
+        {newer && <a href={'/posts/' + encodeURIComponent(newer.slug) + '/'}><span>上一篇</span>{newer.title}</a>}
+        {older && <a href={'/posts/' + encodeURIComponent(older.slug) + '/'}><span>下一篇</span>{older.title}</a>}
+      </nav>}
+    </footer>
+    {cover && coverCredit && <PhotoCredit credit={coverCredit} />}
+  </article>
+  <dialog aria-label="查看大图">
+    <button type="button" aria-label="关闭图片" autofocus>关闭　×</button>
+    <img alt="" />
+    <p></p>
+  </dialog>
+</main>
+<script>
+  import { setupLifeArticle } from '../features/lifeArticle';
+  const root = document.querySelector<HTMLElement>('.life-article');
+  if (root) setupLifeArticle(root);
+</script>

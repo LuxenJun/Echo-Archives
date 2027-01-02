@@ -1,0 +1,6 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { credit: NonNullable<CollectionEntry<'posts'>['data']['coverCredit']> }
+const { credit } = Astro.props;
+---
+<small class="photo-credit">摄影　<a href={credit.source}>{credit.author}</a> · <a href={credit.licenseUrl}>{credit.license}</a>{credit.changes && ' · ' + credit.changes}</small>
