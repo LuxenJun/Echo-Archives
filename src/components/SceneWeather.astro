@@ -22,6 +22,7 @@ const lamps = [[1320,519], [1255,563], [1128,416], [1093,653]];
 <script>
   for (const weather of document.querySelectorAll<HTMLElement>('.weather')) {
     const scene = weather.closest<HTMLElement>('.scene')!;
+    const dialog = scene.parentElement!.querySelector('dialog');
     const equipment = weather.querySelector<HTMLElement>('.equipment')!;
     const car = weather.querySelector<HTMLImageElement>('.car')!;
     const bed = weather.querySelector<HTMLImageElement>('.bed')!;
@@ -48,7 +49,7 @@ const lamps = [[1320,519], [1255,563], [1128,416], [1093,653]];
     }
 
     async function update() {
-      if (!visible || document.hidden || reduced.matches || scene.dataset.view === 'scan') {
+      if (!visible || document.hidden || dialog?.open || reduced.matches || scene.dataset.view === 'scan') {
         cancelAnimationFrame(frame);
         frame = previous = elapsed = 0;
         weather.hidden = true;
@@ -81,14 +82,31 @@ const lamps = [[1320,519], [1255,563], [1128,416], [1093,653]];
       const [x,y] = (event as CustomEvent<[number, number]>).detail;
       equipment.style.transform = `translate(${100*x/1536}%, ${100*y/1024}%)`;
     });
-    new ResizeObserver(([entry]) => { scale = entry.contentRect.width / 1536; }).observe(weather.parentElement!);
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const resize = new ResizeObserver(([entry]) => { scale = entry.contentRect.width / 1536; });
+    const intersection = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
       update();
-    }).observe(scene);
-    new MutationObserver(update).observe(scene, { attributes: true, attributeFilter: ['data-view'] });
-    reduced.addEventListener('change', update);
-    document.addEventListener('visibilitychange', update);
+    });
+    const changes = new MutationObserver(update);
+    function watch() {
+      resize.observe(weather.parentElement!);
+      intersection.observe(scene);
+      changes.observe(scene, { attributes: true, attributeFilter: ['data-view'] });
+      if (dialog) changes.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+      reduced.addEventListener('change', update);
+      document.addEventListener('visibilitychange', update);
+    }
+    watch();
+    window.addEventListener('pageshow', event => { if (event.persisted) watch(); });
+    window.addEventListener('pagehide', () => {
+      resize.disconnect();
+      intersection.disconnect();
+      changes.disconnect();
+      reduced.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+      visible = false;
+      update();
+    });
   }
 </script>
 

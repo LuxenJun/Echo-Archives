@@ -40,6 +40,12 @@ import scan from '../assets/station-scan.webp';
     let target = 0;
     let frame = 0;
     let last = 0;
+    const dialog = tools.parentElement!.querySelector('dialog');
+    let visible = true;
+
+    function inactive() {
+      return !visible || document.hidden || dialog?.open;
+    }
 
     function select(mode: string) {
       target = mode === 'scan' ? 1 : 0;
@@ -47,7 +53,7 @@ import scan from '../assets/station-scan.webp';
         button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
       }
       status.textContent = '';
-      if (target === progress || reduced.matches || !data || document.hidden) {
+      if (target === progress || reduced.matches || !data || inactive()) {
         finish();
         return;
       }
@@ -136,8 +142,25 @@ import scan from '../assets/station-scan.webp';
         void requestScan();
       } else if (frame) finish();
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && frame) finish(); });
+    function settleHidden() {
+      if (inactive() && frame) finish();
+    }
+    const intersection = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      settleHidden();
+    });
+    const modal = new MutationObserver(settleHidden);
+    function watch() {
+      intersection.observe(scene);
+      if (dialog) modal.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+      document.addEventListener('visibilitychange', settleHidden);
+    }
+    watch();
+    window.addEventListener('pageshow', event => { if (event.persisted) watch(); });
     window.addEventListener('pagehide', () => {
+      intersection.disconnect();
+      modal.disconnect();
+      document.removeEventListener('visibilitychange', settleHidden);
       pending?.abort();
       pending = undefined;
       status.textContent = '';
