@@ -16,7 +16,7 @@ interface Props { label: string }
 const { label } = Astro.props;
 ---
 
-<SiteLayout title={label}>
+<SiteLayout title={label} sectionTransition>
   <main>
     {Astro.url.pathname === '/' ? <HomeFeatures /> : (
       <div class="preview">

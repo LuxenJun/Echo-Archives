@@ -1,22 +1,67 @@
 ---
 import Navigation from '../components/Navigation.astro';
 import TopBar from '../components/TopBar.astro';
-import { currentSection } from '../config/navigation';
+import { currentSection, navigation } from '../config/navigation';
 import '../styles/site.css';
 
 interface Props {
   title: string;
   category?: 'dev' | 'life';
+  sectionTransition?: boolean;
 }
-const { title, category } = Astro.props;
+const { title, category, sectionTransition = false } = Astro.props;
+const sectionOrder = navigation.map(({ href }) => href);
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-section-page={sectionTransition ? '' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · 回声档案局</title>
+    {sectionTransition && <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>}
+    {sectionTransition && <script is:inline define:vars={{ sectionOrder }}>
+      const sectionRank = url => {
+        const path = new URL(url, location.href).pathname.replace(/\/+$/, '') || '/';
+        return sectionOrder.indexOf(path);
+      };
+      const focusKey = 'section-keyboard-target';
+      window.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest('#sections a[href]');
+        if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        try {
+          if (event.detail === 0) sessionStorage.setItem(focusKey, String(sectionRank(link.href)));
+          else sessionStorage.removeItem(focusKey);
+        } catch {}
+      });
+      window.addEventListener('pageshow', event => {
+        try {
+          const target = sessionStorage.getItem(focusKey);
+          sessionStorage.removeItem(focusKey);
+          if (event.persisted || location.hash || target !== String(sectionRank(location.href))) return;
+          if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return;
+          if (document.activeElement !== document.body) return;
+          const selector = matchMedia('(width < 768px)').matches ? '#site-nav button' : '#sections a[aria-current]';
+          document.querySelector(selector)?.focus({ preventScroll: true });
+        } catch {}
+      });
+      window.addEventListener('pagereveal', event => {
+        const transition = event.viewTransition;
+        if (!transition) return;
+        const source = window.navigation?.activation?.from?.url;
+        if (!source || !transition.types || location.hash) return transition.skipTransition();
+        const from = sectionRank(source);
+        const to = sectionRank(location.href);
+        if (from >= 0 && to >= 0 && from !== to) {
+          transition.types.add(to > from ? 'section-forward' : 'section-backward');
+        } else transition.skipTransition();
+      });
+    </script>}
   </head>
   <body>
     <Navigation current={currentSection(Astro.url.pathname, category)} />

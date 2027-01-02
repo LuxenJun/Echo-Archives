@@ -17,6 +17,40 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-section-page] { view-transition-name: none; }
+  html[data-section-page] main { view-transition-name: section-content; }
+  html[data-section-page]::view-transition-group(section-content) {
+    animation: none;
+    overflow: clip;
+  }
+  html[data-section-page]::view-transition-image-pair(section-content) { overflow: clip; }
+  html[data-section-page]::view-transition-old(section-content),
+  html[data-section-page]::view-transition-new(section-content) {
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+    mix-blend-mode: normal;
+  }
+  html:active-view-transition-type(section-forward)::view-transition-old(section-content) {
+    animation: section-exit-left 180ms cubic-bezier(.22,.7,.22,1) both;
+  }
+  html:active-view-transition-type(section-forward)::view-transition-new(section-content) {
+    animation: section-enter-right 180ms cubic-bezier(.22,.7,.22,1) both;
+  }
+  html:active-view-transition-type(section-backward)::view-transition-old(section-content) {
+    animation: section-exit-right 180ms cubic-bezier(.22,.7,.22,1) both;
+  }
+  html:active-view-transition-type(section-backward)::view-transition-new(section-content) {
+    animation: section-enter-left 180ms cubic-bezier(.22,.7,.22,1) both;
+  }
+  @keyframes section-exit-left { to { transform: translateX(-36px); opacity: 0; } }
+  @keyframes section-enter-right { from { transform: translateX(36px); opacity: 0; } }
+  @keyframes section-exit-right { to { transform: translateX(36px); opacity: 0; } }
+  @keyframes section-enter-left { from { transform: translateX(-36px); opacity: 0; } }
+}
+
 body {
   margin: 0;
   padding-top: var(--topbar-height);
