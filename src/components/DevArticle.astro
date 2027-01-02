@@ -1,0 +1,61 @@
+---
+import { sections, type Heading, type ArticleLinks } from '../lib/content/article';
+import '../styles/article.css';
+
+interface Props { related: ArticleLinks; headings: Heading[] }
+const { related: { current, newer, older }, headings } = Astro.props;
+const toc = sections(headings);
+const sidebar = toc.length > 0 || !!current.work;
+---
+
+<main class:list={['dev-article', { solo: !sidebar }]}>
+  <article>
+    <header>
+      <div class="kicker">
+        <span lang="en">DEVELOPMENT</span><a data-return href="/dev/">开发记录</a>
+        <span aria-hidden="true">/</span>{current.label}
+      </div>
+      <h1>{current.title}</h1>
+      <div class="meta">
+        <time datetime={current.date}>{current.date.replaceAll('-', '.')}</time>
+        <a data-return href="/dev/">开发记录</a>
+        {toc.length > 0 && <button type="button" aria-controls="article-toc" aria-expanded="false" hidden>目录</button>}
+      </div>
+    </header>
+    <div class="reading">
+      {sidebar && (
+        <aside>
+          {toc.length > 0 && (
+            <nav id="article-toc" aria-label="文章目录">
+              <strong>文章目录</strong>
+              {toc.map(({ slug, text }, index) => (
+                <a href={'#' + encodeURIComponent(slug)}>
+                  <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{text || slug}
+                </a>
+              ))}
+            </nav>
+          )}
+          {current.work && (
+            <div class="related-work">关联作品<a href={current.work}>{current.label}<span aria-hidden="true">→</span></a></div>
+          )}
+        </aside>
+      )}
+      <div class:list={['prose', { numbered: toc.length > 0 }]}><slot /></div>
+    </div>
+    <footer>
+      {(newer || older) && (
+        <nav aria-label="相邻开发记录">
+          {newer && <a href={'/posts/' + encodeURIComponent(newer.slug)}><span>较新一篇</span>{newer.title}</a>}
+          {older && <a href={'/posts/' + encodeURIComponent(older.slug)}><span>较早一篇</span>{older.title}</a>}
+        </nav>
+      )}
+      <a data-return href="/dev/">← 返回开发记录</a>
+    </footer>
+  </article>
+</main>
+
+<script>
+  import { setupArticle } from '../features/article';
+  const root = document.querySelector<HTMLElement>('main.dev-article');
+  if (root) setupArticle(root);
+</script>

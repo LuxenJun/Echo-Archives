@@ -2,26 +2,36 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { publishedPosts } from '../../lib/content/latest';
+import { devIndex } from '../../lib/content/devIndex';
+import { articleLinks, type ArticleLinks } from '../../lib/content/article';
+import DevArticle from '../../components/DevArticle.astro';
 
 export async function getStaticPaths() {
-  return publishedPosts(await getCollection('posts')).map(post => ({
-    params: { slug: post.data.slug }, props: { post },
+  const now = Date.now();
+  const posts = publishedPosts(await getCollection('posts'), now);
+  const links = articleLinks(devIndex(posts, await getCollection('works'), now));
+  return posts.map(post => ({
+    params: { slug: post.data.slug }, props: { post, related: links.get(post.data.slug) },
   }));
 }
 
-interface Props { post: CollectionEntry<'posts'> }
-const { post } = Astro.props;
+interface Props { post: CollectionEntry<'posts'>; related?: ArticleLinks }
+const { post, related } = Astro.props;
 const { title, category } = post.data;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 ---
 
 <SiteLayout title={title} category={category}>
+  {category === 'dev' && related ? (
+    <DevArticle related={related} headings={headings}><Content /></DevArticle>
+  ) : (
   <main>
     <article>
       <h1>{title}</h1>
       <Content />
     </article>
   </main>
+  )}
 </SiteLayout>
 
 <style>
