@@ -22,12 +22,16 @@ export function publishedPosts<T extends Post>(posts: T[], now = Date.now()) {
     Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || (a.slug < b.slug ? -1 : 1));
 }
 
+export function projectName(post: Post['data']) {
+  if (post.category === 'dev') return post.project || post.projectId;
+}
+
 export function latestPublished(posts: Post[], now = Date.now()) {
   const latest = publishedPosts(posts, now)[0]?.data;
   if (!latest) return;
   return {
     date: latest.publishedAt.slice(0, 10),
     category: latest.category,
-    project: latest.category === 'dev' ? latest.project : undefined,
+    project: projectName(latest),
   };
 }

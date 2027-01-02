@@ -4,9 +4,9 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import HomeFeatures from '../components/HomeFeatures.astro';
 import Seal from '../assets/navigation/B.svg';
 
-// 仅生成导航配置中的五个地址，后续实页逐项替换。
+// 开发记录由独立页面生成，其他栏目仍沿用原路径。
 export function getStaticPaths() {
-  return navigation.map(({ label, href }) => ({
+  return navigation.filter(item => item.id !== 'dev').map(({ label, href }) => ({
     params: { section: href.slice(1) || undefined },
     props: { label },
   }));

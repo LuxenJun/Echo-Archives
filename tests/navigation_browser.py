@@ -198,7 +198,7 @@ def run(browser, url, output):
         expect(toggle).to_have_attribute('aria-expanded', 'false')
         expect(touch.locator('#sections a').first).to_be_hidden()
         toggle.tap()
-        expect(touch.locator('[aria-current]')).to_have_accessible_name(label)
+        expect(touch.locator('#sections [aria-current="page"]')).to_have_accessible_name(label)
         toggle.tap()
         expect(toggle).to_be_focused()
     touch.close()

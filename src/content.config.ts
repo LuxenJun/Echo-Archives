@@ -16,6 +16,8 @@ const posts = defineCollection({
     publishedAt: z.iso.datetime({ offset: true }),
     draft: z.boolean().default(true),
     project: z.string().trim().optional(),
+    projectId: z.string().trim().regex(/^[\p{L}\p{N}_-]+$/u).optional(),
+    summary: z.string().trim().optional(),
   }),
 });
 

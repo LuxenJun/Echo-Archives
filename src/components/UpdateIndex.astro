@@ -1,9 +1,11 @@
 ---
 import { navigation } from '../config/navigation';
+import { projectName } from '../lib/content/latest';
 import type { CollectionEntry } from 'astro:content';
 
 interface Props { latest?: CollectionEntry<'posts'>['data'] }
 const { latest } = Astro.props;
+const project = latest && projectName(latest);
 const category = navigation.find(item => item.id === latest?.category)?.label;
 const works = navigation.find(item => item.id === 'works')!;
 ---
@@ -19,8 +21,8 @@ const works = navigation.find(item => item.id === 'works')!;
         <dt>最新文章分类</dt>
         <dd class="category">{category}</dd>
       </div>
-      {latest.category === 'dev' && latest.project && (
-        <div><dt>关联作品</dt><dd class="project" title={latest.project}>{latest.project}</dd></div>
+      {project && (
+        <div><dt>关联作品</dt><dd class="project" title={project}>{project}</dd></div>
       )}
     </dl>
   )}

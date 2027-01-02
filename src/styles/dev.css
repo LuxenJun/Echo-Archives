@@ -1,0 +1,93 @@
+.dev {
+  --gutter: clamp(24px, 4vw, 60px);
+  overflow-wrap: anywhere;
+  color: var(--mist);
+  padding-bottom: 32px;
+}
+.dev [hidden] { display: none; }
+.dev .bounds { width: min(1240px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.dev header {
+  display: grid;
+  align-items: center;
+  min-height: clamp(196px, 16.8vw, 300px);
+  background: linear-gradient(90deg, #0b1116e6, #0b111688 44%, #0b11162e 80%),
+    linear-gradient(0deg, #0b111666, transparent 28%), var(--ridge) center 71% / cover no-repeat, var(--steel);
+}
+.dev header span { display: flex; align-items: center; gap: 12px; color: var(--gold); font: bold 13px/1.4 Consolas, monospace; }
+.dev header span::before { content: ''; width: 20px; height: 3px; background: currentColor; }
+.dev h1 { color: var(--white); width: fit-content; margin: 18px 0 0; font-size: 48px; line-height: 1.35; }
+.dev .listing { padding-top: clamp(32px, 3.5vw, 52px); }
+.dev a { color: inherit; text-decoration: none; }
+.dev :is(a, button, summary, h1):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.dev :is(a, button, summary) { scroll-margin-top: calc(var(--topbar-height) + 12px); }
+.dev nav { display: flex; align-items: center; gap: 8px 14px; }
+.dev .projects { flex-wrap: wrap; margin-bottom: 22px; }
+.dev nav a, .dev button, .dev summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 22px;
+  font-size: 16px;
+  max-width: 100%;
+}
+.dev .projects a { border-bottom: 3px solid transparent; }
+.dev .projects [aria-current] { background: var(--selected); color: var(--white); border-color: var(--gold); font-weight: 700; }
+.dev .status { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; margin: 0; }
+.dev .records { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.dev li {
+  display: grid;
+  grid-template-columns: 18% minmax(0, 1fr) 15% 4%;
+  grid-template-areas: 'date description project arrow';
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  padding: 22px 10px 26px;
+  min-height: 124px;
+}
+.dev time { grid-area: date; padding-top: 6px; font: 16px/1.5 Consolas, monospace; }
+.dev .description { grid-area: description; padding-right: 32px; }
+.dev h2 { margin: 0; font-size: clamp(20px, 1.6vw, 24px); line-height: 1.5; color: var(--white); }
+.dev h2 a::after { content: ''; position: absolute; inset: 0; }
+.dev h2 a::before { content: '→'; position: absolute; top: 22px; right: 2%; color: var(--mist); font-family: Arial, sans-serif; font-weight: 400; }
+.dev .description p { margin: 10px 0 0; font-size: 17px; line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dev .project { grid-area: project; align-self: start; font-size: 17px; padding-top: 5px; line-height: 1.5; }
+.dev .project a { display: inline-flex; position: relative; padding: 10px 0; margin: -10px 0; min-height: 44px; max-width: 100%; }
+.dev .pager { justify-content: center; margin-top: 32px; }
+.dev .pager span { font: 16px/1.5 Consolas, monospace; min-width: 8ch; text-align: center; }
+.dev .pager a, .dev button, .dev summary { background: var(--steel); border: 1px solid var(--line); color: var(--white); cursor: pointer; }
+.dev [aria-disabled] { color: var(--mist); background: transparent; cursor: default; }
+.dev details a { display: block; padding: 14px 4px; }
+.dev .empty { padding: 40px 0; line-height: 2; margin: 0; }
+.dev .empty a, .dev button { color: var(--gold); margin-left: 12px; }
+.dev footer { border-top: 1px solid var(--line); margin-top: 54px; padding-top: 18px; font-size: 13px; line-height: 1.9; }
+.dev footer a, .dev .empty a { text-decoration: underline; text-underline-offset: 3px; }
+.dev a:focus-visible, .dev h2 a:focus-visible::before { color: var(--gold); }
+@media (hover: hover) {
+  .dev :is(nav a[href], button, summary):hover, .dev li:has(h2 a:hover) { background-color: var(--steel); color: var(--white); }
+  .dev h2 a:hover::before, .dev :is(.project, footer, details) a:hover { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dev li, .dev nav a, .dev h2 a::before { transition: color 150ms, background-color 150ms; }
+}
+@media (width < 1024px) {
+  .dev time { font-size: 15px; }
+  .dev .description p, .dev .project { font-size: 16px; }
+  .dev .description { padding-right: 20px; }
+}
+@media (width < 768px) {
+  .dev { --gutter: clamp(16px, 5.13vw, 20px); }
+  .dev header { min-height: 160px; background-position: center, center, 79% 70%; }
+  .dev header span { font-size: 11px; gap: 8px; }
+  .dev h1 { font-size: 32px; margin-top: 12px; }
+  .dev .listing { padding-top: 24px; }
+  .dev nav { gap: 6px; }
+  .dev nav a { font-size: 15px; padding-inline: 12px; }
+  .dev .projects { margin-bottom: 14px; }
+  .dev li { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'date project' 'description description'; gap: 8px 16px; padding: 18px 0 22px; }
+  .dev time, .dev .project { font-size: 14px; padding-top: 0; }
+  .dev .project { justify-self: end; text-align: right; }
+  .dev h2 { font-size: 19px; }
+  .dev h2 a::before { content: none; }
+  .dev .description { padding-right: 0; }
+  .dev .description p { font-size: 15px; margin-top: 6px; }
+}

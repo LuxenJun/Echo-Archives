@@ -1,0 +1,63 @@
+---
+import { getCollection } from 'astro:content';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import ridge from '../../assets/02-ridge.webp';
+import { devIndex } from '../../lib/content/devIndex';
+import { listUrl, pageSize } from '../../lib/content/dev';
+import '../../styles/dev.css';
+
+const rows = devIndex(await getCollection('posts'), await getCollection('works'));
+const projects = new Map(rows.map(row => [row.projectId, row.label]));
+const notes = projects.delete('');
+if (notes) projects.set('', '独立笔记');
+---
+
+<SiteLayout title="开发记录" sectionTransition>
+  <main class="dev">
+    <header style={{ '--ridge': 'url("' + ridge.src + '")' }}>
+      <div class="bounds">
+        <span aria-hidden="true" lang="en">DEVELOPMENT　 /　 01</span>
+        <h1 tabindex="-1">开发记录</h1>
+      </div>
+    </header>
+    <div class="bounds listing">
+      <nav class="projects" aria-label="按项目筛选" hidden>
+        <a href={listUrl(null)}>全部</a>
+        {Array.from(projects, ([id, label]) => <a href={listUrl(id)} data-project={id}>{label}</a>)}
+      </nav>
+      <p class="failure" role="alert" hidden>内容暂时无法加载，下方保留默认列表。<button type="button">重试</button></p>
+      <noscript>当前显示全部项目，较早的文章可在列表末尾查看。</noscript>
+      <p class="status" aria-live="polite"></p>
+      <ul class="records">
+        {rows.slice(0, pageSize).map(row => (
+          <li data-slug={row.slug}>
+            <time datetime={row.date}>{row.date.replaceAll('-', '.')}</time>
+            <div class="description">
+              <h2><a href={'/posts/' + encodeURIComponent(row.slug)}>{row.title}</a></h2>
+              <p hidden={!row.summary}>{row.summary}</p>
+            </div>
+            <div class="project">{row.work ? <a href={row.work}>{row.label}</a> : row.label}</div>
+          </li>
+        ))}
+      </ul>
+      <p class="empty" hidden={rows.length > 0}>
+        <span>还没有发布开发记录</span> <a href="/">返回首页</a>
+      </p>
+      <nav class="pager" aria-label="开发记录翻页" hidden>
+        <a>上一页</a><span></span><a>下一页</a>
+      </nav>
+      {rows.length > pageSize && (
+        <details>
+          <summary>查看较早的开发记录</summary>
+          {rows.slice(pageSize).map(row => <a href={'/posts/' + encodeURIComponent(row.slug)}>{row.title}</a>)}
+        </details>
+      )}
+      <footer>山脊调度站 · <a href="https://www.eso.org/public/images/dauv_hude_aerial3/">J.L. Dauvergne &amp; G. Hüdepohl</a> (<a href="http://atacamaphoto.com/">atacamaphoto.com</a>)/ESO · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 裁切、冷调分层及沿路灯光处理</footer>
+    </div>
+  </main>
+</SiteLayout>
+
+<script>
+  import { setupDev } from '../../features/dev';
+  setupDev(document.querySelector<HTMLElement>('main.dev')!);
+</script>
